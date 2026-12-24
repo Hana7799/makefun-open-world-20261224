@@ -16,17 +16,32 @@ Choosing which shrines to light, and which dark roads to risk for loot, is
 the route-planning heart of the game. A full Dawn meter unleashes the
 **Ledakan Fajar** (Dawn Burst), a ring of sunrise.
 
-A complete open world in one static page: 9 named regions (floating lantern
-market, thousand-step rice terraces, whispering bamboo forest, mirror lake,
-white coral coast, red salt desert, stone fortress city, duskfire volcano,
-shadow-puppet fog isle), 4 settlements, a road network with a golden quest
-route on minimap and full map, 40 discoverable landmarks, 28 named villagers
-with dialogue, 36 quests (12 story + 24 from villagers), 18 foe kinds with
-charge/spit/fly/ambush/split/tank behaviours, 5 three-phase bosses gated by
-shrines lit, 12 gatherable resources across 260 nodes, 24 crafting recipes,
-16 upgrades in 4 tracks, sailboat on rivers and sea, a buffalo mount, a
-bamboo glider, day-night cycle, 6 weathers, synthesized gamelan-flavoured
-music, save/load, and a win screen when the Keeper of the Endless Dusk falls.
+A complete open world in one static page, English-first with Indonesian
+flavour names glossed throughout:
+
+| System | Count |
+| --- | --- |
+| Regions (floating market → duskfire volcano) | 9 |
+| Towns / houses | 4 / 51 |
+| Lantern shrines (the Dawnline) | 48 |
+| Landmarks | 40 |
+| Named villagers with dialogue | 28 |
+| Quests (12 story + 24 villager) | 36 |
+| Foe kinds (charge/spit/fly/ambush/split/tank) | 18 |
+| Three-phase bosses, gated by shrines lit | 5 |
+| Named Shrine Guardians (mini-bosses) | 8 |
+| Resources / gather nodes | 12 / 260 |
+| Crafting recipes / upgrades | 24 / 16 |
+| Fish species (fishing minigame) | 6 |
+| Weathers + day-night cycle | 6 |
+
+Plus: **Kiko the civet**, a companion who follows you and auto-gathers nearby
+nodes; a **fishing minigame** (V by water, reel on the bite); **8 named Shrine
+Guardians** guarding every sixth shrine and dropping Lantern Embers; a road
+network with lantern poles and a golden quest route on minimap and full map;
+sailboat on rivers and sea, a buffalo mount, a bamboo glider, synthesized
+gamelan-flavoured music, save/load, and a win screen when the Keeper of the
+Endless Dusk falls.
 
 ## Play
 
@@ -39,10 +54,11 @@ node serve.ts   # then open the printed local address
 - **WASD / arrows** — walk · **Shift** — sprint · **Space** — dodge / glider
 - **Mouse** — aim · **Left click / J** — keris slash · **Right click / K** — bow
 - **E** — talk, gather, light a shrine (1 🔥 Bara Lentera)
-- **F** — Ledakan Fajar when the Dawn meter is full
-- **G** — ride the buffalo (craft the Pelana first); water = sailboat
+- **F** — Dawn Burst when the Dawn meter is full
+- **V** — fish by water (cast, then press V again on the BITE)
+- **G** — ride the buffalo (craft the saddle first); water = sailboat
 - **M** map · **I** bag · **C** craft · **Q** quests · **U** upgrades · **H** help
-- **1–4** jamu / sate / kopi / minyak · **F5/F9** save/load · **P** pause · **R** restart
+- **1–4** jamu tonic / satay / coffee / lamp oil · **F5/F9** save/load · **P** pause · **R** restart
 
 ## Source layout
 
@@ -53,6 +69,7 @@ node serve.ts   # then open the printed local address
 - `game/src/render.js` — terrain, settlements, actors, night darkness cut by Dawnlight
 - `game/src/hud.js` — HUD, minimap, full map, bag/craft/quest/upgrade panels, menus
 - `game/src/audio.js` — synthesized gamelan music and sound effects
+- `game/src/systems.js` — Kiko the companion civet, fishing (6 species), 8 Shrine Guardians
 - `game/src/main.js` — loop, input, movement (foot/boat/buffalo/glider), interaction
 - `main.ts` — copies `game/` + `screenshots/` to `/output`, writes the dossier
 
