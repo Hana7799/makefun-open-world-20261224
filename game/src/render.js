@@ -48,10 +48,16 @@ OWR.drawTerrain = function drawTerrain(ctx) {
       if (elev < 0.34) {
         ctx.fillStyle = elev < 0.22 ? '#14607f' : region.water;
         ctx.fillRect(sx, sy, OWR.CELL + 1, OWR.CELL + 1);
-        if (v > 0.72) { // sparkle / wave flecks, drifting with time
-          ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        if (v > 0.45) { // sparkle / wave flecks, drifting with time
+          ctx.fillStyle = 'rgba(255,255,255,0.38)';
           const ox = (v * 40 + S.time * 14) % 36;
-          ctx.fillRect(sx + ox, sy + 8 + v * 22, 9, 2);
+          ctx.fillRect(sx + ox, sy + 8 + v * 22, 10, 2);
+          ctx.fillRect(sx + ((ox + 19) % 36), sy + 26 - v * 14, 7, 2);
+        }
+        if (elev > 0.27) { // shore foam lapping the sand edge
+          ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2;
+          const foam = Math.sin(S.time * 2.2 + gx * 1.7 + gy) * 3;
+          ctx.beginPath(); ctx.arc(sx + 20, sy + 20, 15 + foam, 0.4, 2.6); ctx.stroke();
         }
       } else {
         let base = v > 0.5 ? region.ground : region.ground2;
@@ -61,9 +67,35 @@ OWR.drawTerrain = function drawTerrain(ctx) {
         else if (region.id === 'sawah' && (gy % 3 === 0)) base = '#9be15d'; // terrace bands
         ctx.fillStyle = base;
         ctx.fillRect(sx, sy, OWR.CELL + 1, OWR.CELL + 1);
-        if (elev >= 0.40 && v > 0.86) { // grass / flower tufts
-          ctx.fillStyle = v > 0.95 ? '#ff9ecb' : 'rgba(255,255,255,0.18)';
-          ctx.beginPath(); ctx.arc(sx + v * 34, sy + (1 - v) * 34, v > 0.95 ? 3 : 5, 0, 6.29); ctx.fill();
+        if (elev >= 0.40) { // dense ground detail: tufts, flowers, terrace water
+          const v2 = OWR.hash2(gx * 7 + 3, gy * 11 + 5);
+          if (region.id === 'sawah' && gy % 3 === 1) { // flooded terrace mirror
+            ctx.fillStyle = 'rgba(140,220,230,0.55)';
+            ctx.fillRect(sx + 2, sy + 6, OWR.CELL - 4, 12);
+            ctx.fillStyle = 'rgba(255,255,255,0.5)';
+            ctx.fillRect(sx + 6 + v * 18, sy + 10, 9, 2);
+          }
+          ctx.strokeStyle = 'rgba(20,80,40,0.34)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+          for (let i = 0; i < 2; i++) {
+            const tx = sx + 6 + OWR.hash2(gx * 13 + i, gy * 17) * 28;
+            const ty = sy + 12 + OWR.hash2(gx * 19, gy * 13 + i) * 24;
+            const sway = Math.sin(S.time * 2 + tx * 0.05) * 2;
+            ctx.beginPath(); ctx.moveTo(tx, ty);
+            ctx.quadraticCurveTo(tx + sway, ty - 7, tx + sway * 1.6, ty - 12); ctx.stroke();
+          }
+          if (v > 0.74) { // flower patch
+            const cols = ['#ff9ecb', '#ffd94d', '#ffffff', '#e88ac0'];
+            for (let i = 0; i < 4; i++) {
+              ctx.fillStyle = cols[(i + gx + gy) % 4];
+              ctx.beginPath();
+              ctx.arc(sx + 8 + OWR.hash2(gx + i * 31, gy) * 26,
+                sy + 8 + OWR.hash2(gx, gy + i * 37) * 26, 2.6, 0, 6.29); ctx.fill();
+            }
+          }
+          if (v2 > 0.9) { // pale stones / shell specks
+            ctx.fillStyle = 'rgba(255,244,214,0.7)';
+            ctx.beginPath(); ctx.arc(sx + v2 * 32, sy + (1 - v2) * 32, 3, 0, 6.29); ctx.fill();
+          }
         }
         if (region.id === 'gunung' && elev > 0.8 && v > 0.8) { // lava cracks
           ctx.strokeStyle = '#ff7847'; ctx.lineWidth = 2;
@@ -93,6 +125,26 @@ OWR.drawTerrain = function drawTerrain(ctx) {
     ctx.strokeStyle = 'rgba(255,240,200,0.5)'; ctx.lineWidth = 3; ctx.setLineDash([16, 22]);
     ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(mx, my, bx, by); ctx.stroke();
     ctx.setLineDash([]);
+    // Edge stones + lit lantern poles marching along every road.
+    for (let i = 0; i <= 14; i++) {
+      const t = i / 14, u = 1 - t;
+      const px = u * u * ax + 2 * u * t * mx + t * t * bx;
+      const py = u * u * ay + 2 * u * t * my + t * t * by;
+      if (px < -40 || py < -40 || px > w + 40 || py > h + 40) continue;
+      ctx.fillStyle = 'rgba(240,230,205,0.85)';
+      ctx.beginPath(); ctx.arc(px - 17, py + 6, 3.2, 0, 6.29); ctx.fill();
+      ctx.beginPath(); ctx.arc(px + 17, py - 6, 3.2, 0, 6.29); ctx.fill();
+      if (i % 2 === 0 && i > 0 && i < 14) {
+        const side = i % 4 === 0 ? -26 : 26;
+        ctx.strokeStyle = '#5b4632'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(px + side, py); ctx.lineTo(px + side, py - 44); ctx.stroke();
+        const flick = 0.8 + Math.sin(S.time * 5 + px * 0.1) * 0.2;
+        ctx.fillStyle = `rgba(255,190,80,${0.32 * flick})`;
+        ctx.beginPath(); ctx.arc(px + side, py - 50, 16, 0, 6.29); ctx.fill();
+        ctx.fillStyle = '#ffb347';
+        ctx.beginPath(); ctx.ellipse(px + side, py - 50, 6, 8, 0, 0, 6.29); ctx.fill();
+      }
+    }
   }
 };
 
@@ -125,26 +177,38 @@ OWR.drawTree = function drawTree(ctx, x, y, region, v) {
     ctx.beginPath(); ctx.moveTo(x, y - 26); ctx.lineTo(x - 16, y - 26); ctx.lineTo(x - 16, y - 40); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x, y - 34); ctx.lineTo(x + 15, y - 34); ctx.lineTo(x + 15, y - 50); ctx.stroke();
   } else {
-    ctx.fillStyle = '#6b4a2b'; ctx.fillRect(x - 4, y - 26, 8, 26);
+    ctx.fillStyle = '#6b4a2b'; ctx.fillRect(x - 5, y - 30, 10, 30);
     ctx.fillStyle = region.tree;
-    ctx.beginPath(); ctx.arc(x, y - 46, 26 + v * 8, 0, 6.29); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.14)';
-    ctx.beginPath(); ctx.arc(x - 9, y - 56, 15, 0, 6.29); ctx.fill();
-    if (v > 0.8) { ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.arc(x + 12, y - 40, 4, 0, 6.29); ctx.fill(); }
+    ctx.beginPath(); ctx.arc(x, y - 52, 30 + v * 9, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(x - 22, y - 38, 19, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 22, y - 40, 20, 0, 6.29); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    ctx.beginPath(); ctx.arc(x - 11, y - 64, 17, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 14, y - 56, 11, 0, 6.29); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    ctx.beginPath(); ctx.arc(x + 6, y - 34, 18, 0, 6.29); ctx.fill();
+    if (v > 0.55) { // fruit / blossom dots
+      ctx.fillStyle = v > 0.8 ? '#ffb347' : '#ff9ecb';
+      for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        ctx.arc(x - 20 + OWR.hash2(x + i * 7, y) * 40, y - 66 + OWR.hash2(x, y + i * 11) * 30, 3.4, 0, 6.29);
+        ctx.fill();
+      }
+    }
   }
 };
 OWR.drawProps = function drawProps(ctx) {
   const S = OWR.state, { w, h } = OWR.view;
   const x0 = S.cam.x - w / 2, y0 = S.cam.y - h / 2;
-  const gx0 = Math.floor(x0 / 80), gy0 = Math.floor(y0 / 80);
-  for (let gy = gy0; gy < gy0 + h / 80 + 2; gy++) {
-    for (let gx = gx0; gx < gx0 + w / 80 + 2; gx++) {
+  const gx0 = Math.floor(x0 / 62), gy0 = Math.floor(y0 / 62);
+  for (let gy = gy0; gy < gy0 + h / 62 + 2; gy++) {
+    for (let gx = gx0; gx < gx0 + w / 62 + 2; gx++) {
       const v = OWR.hash2(gx * 13 + 5, gy * 13 + 11);
-      if (v > 0.42) continue;
-      const x = gx * 80 + OWR.hash2(gx, gy) * 56 + 12;
-      const y = gy * 80 + OWR.hash2(gy, gx) * 56 + 12;
+      if (v > 0.52) continue;
+      const x = gx * 62 + OWR.hash2(gx, gy) * 42 + 10;
+      const y = gy * 62 + OWR.hash2(gy, gx) * 42 + 10;
       if (OWR.isWater(x, y) || OWR.onRoad(x, y)) continue;
-      if (OWR.TOWNS.some((t) => OWR.dist(x, y, t.x, t.y) < 240)) continue;
+      if (OWR.TOWNS.some((t) => OWR.dist(x, y, t.x, t.y) < 235)) continue;
       const [sx, sy] = OWR.toScreen(x, y);
       const region = OWR.regionAt(x, y);
       if (v < 0.30 && region.id !== 'gunung') OWR.drawTree(ctx, sx, sy, region, v * 3);
@@ -154,7 +218,20 @@ OWR.drawProps = function drawProps(ctx) {
         ctx.fillStyle = 'rgba(255,120,71,0.55)';
         ctx.beginPath(); ctx.moveTo(sx, sy - 52 - v * 60); ctx.lineTo(sx + 13, sy); ctx.lineTo(sx + 3, sy); ctx.closePath(); ctx.fill();
       }
-      else { // rock
+      else if (v < 0.46) { // flowering bush
+        ctx.fillStyle = 'rgba(0,0,0,0.2)';
+        ctx.beginPath(); ctx.ellipse(sx, sy + 4, 22, 6, 0, 0, 6.29); ctx.fill();
+        ctx.fillStyle = region.tree;
+        ctx.beginPath(); ctx.arc(sx - 12, sy - 10, 14, 0, 6.29); ctx.fill();
+        ctx.beginPath(); ctx.arc(sx + 4, sy - 16, 17, 0, 6.29); ctx.fill();
+        ctx.beginPath(); ctx.arc(sx + 16, sy - 8, 12, 0, 6.29); ctx.fill();
+        ctx.fillStyle = '#ff9ecb';
+        for (let i = 0; i < 6; i++) {
+          ctx.beginPath();
+          ctx.arc(sx - 18 + OWR.hash2(gx + i * 3, gy) * 38, sy - 24 + OWR.hash2(gx, gy + i * 5) * 18, 3, 0, 6.29);
+          ctx.fill();
+        }
+      } else { // rock
         ctx.fillStyle = '#8d99ae';
         ctx.beginPath(); ctx.moveTo(sx - 16, sy); ctx.lineTo(sx - 6, sy - 20);
         ctx.lineTo(sx + 10, sy - 24); ctx.lineTo(sx + 18, sy); ctx.closePath(); ctx.fill();
@@ -196,6 +273,27 @@ OWR.drawHouse = function drawHouse(ctx, house) {
     ctx.fillStyle = '#6b4a2b'; ctx.fillRect(x - 8, y + h / 2 - 26, 16, 26);
     ctx.fillStyle = '#ffd94d';
     ctx.fillRect(x - w / 2 + 8, y - 6, 12, 12); ctx.fillRect(x + w / 2 - 20, y - 6, 12, 12);
+  }
+  // Crates, barrels, a little fence and garden flowers by every house.
+  ctx.fillStyle = '#a97d52'; ctx.fillRect(x - w / 2 - 16, y + h / 2 - 18, 15, 15);
+  ctx.strokeStyle = 'rgba(90,60,30,0.7)'; ctx.lineWidth = 1.6;
+  ctx.strokeRect(x - w / 2 - 16, y + h / 2 - 18, 15, 15);
+  ctx.beginPath(); ctx.moveTo(x - w / 2 - 16, y + h / 2 - 18);
+  ctx.lineTo(x - w / 2 - 1, y + h / 2 - 3); ctx.stroke();
+  ctx.fillStyle = '#8a5a2b';
+  ctx.beginPath(); ctx.ellipse(x + w / 2 + 12, y + h / 2 - 9, 9, 11, 0, 0, 6.29); ctx.fill();
+  ctx.strokeStyle = '#5b4632';
+  ctx.beginPath(); ctx.ellipse(x + w / 2 + 12, y + h / 2 - 9, 9, 11, 0, 0, 6.29); ctx.stroke();
+  ctx.strokeStyle = '#7a5a3a'; ctx.lineWidth = 3;
+  for (let i = 0; i < 4; i++) {
+    const fx = x - w / 2 + 4 + i * (w / 3.4);
+    ctx.beginPath(); ctx.moveTo(fx, y + h / 2 + 14); ctx.lineTo(fx, y + h / 2 + 2); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(x - w / 2, y + h / 2 + 8); ctx.lineTo(x + w / 2, y + h / 2 + 8); ctx.stroke();
+  const gcols = ['#ff9ecb', '#ffd94d', '#e63946', '#ffffff'];
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = gcols[(i + ((house.seed * 10) | 0)) % 4];
+    ctx.beginPath(); ctx.arc(x - w / 2 + 8 + i * (w / 4.6), y + h / 2 + 18, 3.4, 0, 6.29); ctx.fill();
   }
   // A lit paper lantern by every door.
   const flick = 0.75 + Math.sin(OWR.state.time * 5 + house.seed * 20) * 0.25;
@@ -320,8 +418,8 @@ OWR.drawPlayer = function drawPlayer(ctx) {
     ctx.fillStyle = '#e07a3f';
     ctx.beginPath(); ctx.moveTo(x - 3, y - 84); ctx.lineTo(x - 3, y - 16);
     ctx.quadraticCurveTo(x - 38, y - 46, x - 3, y - 84); ctx.fill();
-    OWR.drawPerson(ctx, x - 14, y - 2, { shirt: '#0f766e', scarf: '#e63946', moving: false, scale: 0.92 });
-    OWR.label(ctx, '⛵ PERAHU LAYAR', x, y - 112, 13, '#cfe8ff');
+    OWR.drawPerson(ctx, x - 14, y - 2, { shirt: '#0f766e', scarf: '#e63946', moving: false, scale: 1.15 });
+    OWR.label(ctx, '⛵ SAILBOAT — rivers & sea open', x, y - 118, 13, '#cfe8ff');
   } else if (P.mount === 'buffalo') {
     ctx.fillStyle = 'rgba(0,0,0,0.28)';
     ctx.beginPath(); ctx.ellipse(x, y + 10, 46, 11, 0, 0, 6.29); ctx.fill();
@@ -338,27 +436,31 @@ OWR.drawPlayer = function drawPlayer(ctx) {
       ctx.lineTo(x + dx + (moving ? Math.sin(S.time * 10 + dx) * 10 : 0), y + 12); ctx.stroke();
     }
     ctx.fillStyle = '#b23a48'; ctx.fillRect(x - 18, y - 48 + gallop * 0.4, 36, 10);
-    OWR.drawPerson(ctx, x, y - 34 + gallop * 0.4, { shirt: '#0f766e', scarf: '#e63946', moving: false });
-    OWR.label(ctx, '🐃 KERBAU SI BANTENG', x, y - 108, 13, '#ffe9b0');
+    OWR.drawPerson(ctx, x, y - 34 + gallop * 0.4, { shirt: '#0f766e', scarf: '#e63946', moving: false, scale: 1.25 });
+    OWR.label(ctx, '🐃 SI BANTENG THE BUFFALO', x, y - 122, 13, '#ffe9b0');
   } else {
     if (P.gliding) {
       ctx.fillStyle = '#e07a3f';
       ctx.beginPath(); ctx.moveTo(x - 62, y - 66); ctx.quadraticCurveTo(x, y - 96, x + 62, y - 66);
       ctx.quadraticCurveTo(x, y - 80, x - 62, y - 66); ctx.fill();
-      OWR.label(ctx, '🪁 SAYAP LAYANG', x, y - 108, 13, '#ffe9b0');
+      OWR.label(ctx, '🪁 BAMBOO GLIDER', x, y - 118, 13, '#ffe9b0');
     }
     if (P.dodgeT > 0) { // roll trail
       ctx.fillStyle = 'rgba(159,216,232,0.35)';
       ctx.beginPath(); ctx.arc(x, y - 26, 26, 0, 6.29); ctx.fill();
     }
-    OWR.drawPerson(ctx, x, y, { shirt: '#0f766e', scarf: '#e63946', moving, scale: 1.06 });
+    ctx.strokeStyle = 'rgba(255,217,77,0.9)'; ctx.lineWidth = 3; ctx.setLineDash([10, 7]);
+    ctx.lineDashOffset = -S.time * 26;
+    ctx.beginPath(); ctx.ellipse(x, y + 6, 34, 12, 0, 0, 6.29); ctx.stroke(); ctx.setLineDash([]);
+    OWR.drawPerson(ctx, x, y, { shirt: '#0f766e', scarf: '#e63946', moving, scale: 1.5 });
+    OWR.label(ctx, '🏮 YOU · Lantern Keeper', x, y + 30, 12.5, '#ffe9b0');
     // Hand lantern: the hero carries the dawn with them.
-    const lx = x + 22, ly = y - 26 + Math.sin(S.time * 3) * 3;
+    const lx = x + 34, ly = y - 38 + Math.sin(S.time * 3) * 3;
     const grad = ctx.createRadialGradient(lx, ly, 2, lx, ly, 46);
     grad.addColorStop(0, 'rgba(255,205,90,0.8)'); grad.addColorStop(1, 'rgba(255,160,60,0)');
     ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(lx, ly, 46, 0, 6.29); ctx.fill();
     ctx.fillStyle = '#ffd94d';
-    ctx.beginPath(); ctx.ellipse(lx, ly, 7, 9, 0, 0, 6.29); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(lx, ly, 9, 12, 0, 0, 6.29); ctx.fill();
     // Keris swing arc toward the mouse.
     if (P.swingT > 0) {
       ctx.strokeStyle = 'rgba(255,240,200,0.9)'; ctx.lineWidth = 7; ctx.lineCap = 'round';
@@ -376,7 +478,7 @@ OWR.drawEnemy = function drawEnemy(ctx, e) {
   const S = OWR.state, P = S.player;
   const [x, y] = OWR.toScreen(e.x, e.y);
   const boss = !!e.boss;
-  const s = boss ? 2.5 : 1;
+  const s = boss ? 2.9 : e.guardian ? 1.9 : 1.35;
   const bob = Math.sin(e.t * 6) * 3 * s;
   const flash = e.hurtT > 0.08;
   const col = flash ? '#ffffff' : e.def.color;
@@ -385,7 +487,7 @@ OWR.drawEnemy = function drawEnemy(ctx, e) {
   if (e.state === 'windup') { // telegraph: named threat, about to strike
     ctx.strokeStyle = 'rgba(255,70,70,0.85)'; ctx.lineWidth = 3; ctx.setLineDash([8, 7]);
     ctx.beginPath(); ctx.arc(x, y - 26 * s, 44 * s, 0, 6.29); ctx.stroke(); ctx.setLineDash([]);
-    OWR.label(ctx, '⚠ AKAN MENYERUDUK!', x, y - 92 * s, boss ? 17 : 13, '#ff9d9d');
+    OWR.label(ctx, '⚠ CHARGING — DODGE SIDEWAYS (SPACE)!', x, y - 92 * s, boss ? 17 : 13, '#ff9d9d');
   }
   const kind = e.kind;
   ctx.fillStyle = col;
@@ -496,16 +598,22 @@ OWR.drawEnemy = function drawEnemy(ctx, e) {
   }
   // Name + health for anything close or hurt; bosses always named.
   const d = OWR.dist(P.x, P.y, e.x, e.y);
-  if (boss || d < 460 || e.hp < e.maxHp) {
-    const nameY = y - (boss ? 118 : 84) * (boss ? 1 : s);
-    OWR.label(ctx, boss ? `☠ FASE ${e.phase}/3` : e.def.name, x, nameY, boss ? 16 : 12.5, boss ? '#ffb347' : '#ffd9d9');
-    const bw = boss ? 170 : 64;
-    ctx.fillStyle = 'rgba(10,14,30,0.75)'; ctx.fillRect(x - bw / 2, nameY + 11, bw, boss ? 9 : 6);
+  if (boss) { // callout under the boss: phase + counter, bar lives in the HUD
+    OWR.label(ctx, `☠ PHASE ${e.phase}/3 · ${Math.round(d / 10)} m · counter: Dawn Burst (F) + dodge the charge`,
+      x, y + 60, 13.5, '#ffb347');
+  } else if (d < 520 || e.hp < e.maxHp) {
+    const nameY = y - 84 * s - 14;
+    const counters = { charge: 'dodge sideways', spit: 'close the gap', fly: 'bow (K) grounds it',
+      ambush: 'strike first', split: 'burst it down', tank: 'Dawnlight weakens it', chase: 'keris combo' };
+    OWR.label(ctx, e.guardian ? `⚠ ${e.guardian.name.split(',')[0]} · SHRINE GUARDIAN` : e.def.name,
+      x, nameY, e.guardian ? 14.5 : 13, e.guardian ? '#ffb347' : '#ffd9d9');
+    const bw = e.guardian ? 150 : 84;
+    ctx.fillStyle = 'rgba(10,14,30,0.75)'; ctx.fillRect(x - bw / 2, nameY + 11, bw, 7);
     ctx.fillStyle = e.hp / e.maxHp > 0.35 ? '#e63946' : '#ff7847';
-    ctx.fillRect(x - bw / 2 + 1, nameY + 12, (bw - 2) * Math.max(0, e.hp / e.maxHp), (boss ? 9 : 6) - 2);
-    if (!boss && d < 300) {
-      OWR.label(ctx, `${Math.round(d / 10)} m · ${OWR.inDawnlight(e.x, e.y) ? 'di cahaya: lemah' : 'di gelap: kuat'}`,
-        x, nameY + 26, 11, '#cfe8ff');
+    ctx.fillRect(x - bw / 2 + 1, nameY + 12, (bw - 2) * Math.max(0, e.hp / e.maxHp), 5);
+    if (d < 380) {
+      OWR.label(ctx, `${Math.round(d / 10)} m · ${OWR.inDawnlight(e.x, e.y) ? 'in Dawnlight: weakened' : 'in darkness: stronger'} · counter: ${counters[e.def.behavior] || 'keris'}`,
+        x, nameY + 29, 11, '#cfe8ff');
     }
   }
 };
@@ -534,6 +642,26 @@ OWR.drawWorld = function drawWorld(ctx) {
     ctx.quadraticCurveTo(sx + 30, sy - 26, sx, sy - 52); ctx.fill();
     ctx.fillStyle = '#ffd94d'; ctx.beginPath(); ctx.arc(sx - 24, sy - 10, 4, 0, 6.29); ctx.fill();
   }
+  // Festival lantern strings strung across every settlement centre.
+  for (const t of OWR.TOWNS) {
+    if (!OWR.onScreen(t.x, t.y, 420)) continue;
+    const cols = ['#ffb347', '#e63946', '#2a9d8f', '#ffd94d', '#e88ac0'];
+    for (let ring = 0; ring < 2; ring++) {
+      const rad = 150 + ring * 110;
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * 6.28 + ring * 0.22;
+        const lx = t.x + Math.cos(a) * rad, ly = t.y + Math.sin(a) * rad * 0.78 - 66;
+        const [sx2, sy2] = OWR.toScreen(lx, ly);
+        const sway = Math.sin(S.time * 2 + i * 1.3 + ring) * 3;
+        ctx.strokeStyle = 'rgba(60,44,28,0.65)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(sx2, sy2 - 26); ctx.lineTo(sx2 + sway, sy2 - 8); ctx.stroke();
+        ctx.fillStyle = cols[(i + ring * 2) % cols.length];
+        ctx.beginPath(); ctx.ellipse(sx2 + sway, sy2, 8, 11, 0, 0, 6.29); ctx.fill();
+        ctx.fillStyle = 'rgba(255,240,200,0.9)';
+        ctx.beginPath(); ctx.ellipse(sx2 + sway, sy2, 3.6, 5.4, 0, 0, 6.29); ctx.fill();
+      }
+    }
+  }
   // Y-sorted actors and structures.
   const drawables = [];
   for (const house of OWR.houses) if (OWR.onScreen(house.x, house.y, 140)) drawables.push([house.y, () => OWR.drawHouse(ctx, house)]);
@@ -544,13 +672,17 @@ OWR.drawWorld = function drawWorld(ctx) {
     if (!OWR.onScreen(npc.x, npc.y, 120)) continue;
     drawables.push([npc.y, () => {
       const [x, y] = OWR.toScreen(npc.x, npc.y);
-      OWR.drawPerson(ctx, x, y, { shirt: npc.shirt, moving: npc.moving, phase: npc.phase });
+      OWR.drawPerson(ctx, x, y, { shirt: npc.shirt, moving: npc.moving, phase: npc.phase, scale: 1.28 });
       const quest = OWR.SIDE_QUESTS.some((q) => q.giver === npc.id && !S.side[q.id]);
-      OWR.label(ctx, `${quest ? '❗ ' : ''}${npc.name}`, x, y - 84, 13, quest ? '#ffe066' : '#ffffff');
-      OWR.label(ctx, npc.role, x, y - 68, 11, '#cfe8ff');
+      const nd = OWR.dist(S.player.x, S.player.y, npc.x, npc.y);
+      if (nd < 470 || quest) {
+        OWR.label(ctx, `${quest ? '❗ ' : ''}${npc.name}`, x, y - 104, 13, quest ? '#ffe066' : '#ffffff');
+        if (nd < 340) OWR.label(ctx, npc.role, x, y - 88, 11, '#cfe8ff');
+      }
     }]);
   }
   for (const e of S.enemies) if (OWR.onScreen(e.x, e.y, 220)) drawables.push([e.y, () => OWR.drawEnemy(ctx, e)]);
+  if (OWR.drawPet) drawables.push([S.pet.y, () => OWR.drawPet(ctx)]);
   drawables.push([S.player.y + 1, () => OWR.drawPlayer(ctx)]);
   drawables.sort((a, b) => a[0] - b[0]).forEach(([, fn]) => fn());
   // Birds overhead.

@@ -46,10 +46,10 @@ OW.REGIONS = [
 
 // Four settlements with houses, stalls, docks and named villagers.
 OW.TOWNS = [
-  { id: 'pasar',   name: 'Pasar Apung Lampion', x: 950,  y: 2650, houses: 14, dock: true },
-  { id: 'desa',    name: 'Desa Sawah Tangga',   x: 1650, y: 2050, houses: 10, dock: false },
-  { id: 'benteng', name: 'Kota Benteng Batu',   x: 2750, y: 2150, houses: 16, dock: false },
-  { id: 'pelabuhan', name: 'Pelabuhan Karang',  x: 3300, y: 2680, houses: 11, dock: true },
+  { id: 'pasar',   name: 'Pasar Apung Lampion', sub: 'Floating Lantern Market', x: 950,  y: 2650, houses: 14, dock: true },
+  { id: 'desa',    name: 'Desa Sawah Tangga',   sub: 'Terrace Rice Village', x: 1650, y: 2050, houses: 10, dock: false },
+  { id: 'benteng', name: 'Kota Benteng Batu',   sub: 'Stone Fortress City', x: 2750, y: 2150, houses: 16, dock: false },
+  { id: 'pelabuhan', name: 'Pelabuhan Karang',  sub: 'Coral Harbour', x: 3300, y: 2680, houses: 11, dock: true },
 ];
 
 // Roads: the route network the map draws and the player follows.
@@ -67,26 +67,26 @@ OW.ROAD_POINTS = {
 
 // Forty discoverable landmarks, each pinned to a region offset.
 const LM = [
-  ['pasar', 'Dermaga Seribu Lampion', -160, 90], ['pasar', 'Menara Genderang', 150, -130],
-  ['pasar', 'Jembatan Bambu Melengkung', 260, 60], ['pasar', 'Pohon Beringin Tua', -240, -120],
-  ['sawah', 'Tangga Air Tujuh', -200, -160], ['sawah', 'Lumbung Padi Emas', 180, 120],
-  ['sawah', 'Kincir Angin Sawah', 300, -80], ['sawah', 'Batu Kerbau Tidur', -320, 140],
-  ['bambu', 'Gerbang Bambu Raksasa', 60, 220], ['bambu', 'Air Terjun Berbisik', -220, -140],
-  ['bambu', 'Rumpun Bambu Hitam', 240, -180], ['bambu', 'Kuil Lumut Kecil', -80, -300],
-  ['danau', 'Dermaga Perahu Kaca', -260, 160], ['danau', 'Pulau Teratai Raksasa', 40, -40],
-  ['danau', 'Menara Pengintai Danau', 320, 180], ['danau', 'Sumber Air Hangat', -340, -160],
-  ['karang', 'Mercusuar Karang Putih', 220, 160], ['karang', 'Kapal Karam Kapten Sari', -280, 220],
-  ['karang', 'Gua Kerang Bernyanyi', 120, -260], ['karang', 'Pasar Ikan Subuh', -140, -120],
-  ['garam', 'Danau Garam Merah Muda', -180, 120], ['garam', 'Pilar Garam Kembar', 240, -140],
-  ['garam', 'Kuil Matahari Terbenam', 40, -320], ['garam', 'Sumur Karavan Tua', -320, -60],
-  ['benteng', 'Gerbang Benteng Batu', -260, 40], ['benteng', 'Menara Jam Gamelan', 60, -180],
-  ['benteng', 'Alun-Alun Wayang', 140, 140], ['benteng', 'Perpustakaan Daun Lontar', -120, -260],
-  ['gunung', 'Kawah Senja Membara', 0, -60], ['gunung', 'Jembatan Obsidian', -300, 220],
-  ['gunung', 'Tambang Belerang Kuning', 260, 200], ['gunung', 'Kuil Api Terakhir', -140, -300],
-  ['kabut', 'Panggung Wayang Raksasa', 0, 60], ['kabut', 'Hutan Pohon Bayangan', -280, -120],
-  ['kabut', 'Danau Kabut Abadi', 260, 140], ['kabut', 'Menara Lampu Hilang', 120, -280],
-  ['sawah', 'Bukit Layang-Layang', 420, 260], ['danau', 'Jembatan Pelangi Kayu', -420, 300],
-  ['karang', 'Taman Karang Bercahaya', 380, 320], ['garam', 'Bukit Pasir Bernyanyi', 420, 240],
+  ['pasar', 'Thousand-Lantern Dock', -160, 90], ['pasar', 'Gamelan Drum Tower', 150, -130],
+  ['pasar', 'Arched Bamboo Bridge', 260, 60], ['pasar', 'Old Banyan Tree', -240, -120],
+  ['sawah', 'Seven Water Steps', -200, -160], ['sawah', 'Golden Rice Barn', 180, 120],
+  ['sawah', 'Rice-Terrace Windmill', 300, -80], ['sawah', 'Sleeping Buffalo Stone', -320, 140],
+  ['bambu', 'Giant Bamboo Gate', 60, 220], ['bambu', 'Whispering Waterfall', -220, -140],
+  ['bambu', 'Black Bamboo Grove', 240, -180], ['bambu', 'Little Moss Temple', -80, -300],
+  ['danau', 'Glass-Boat Dock', -260, 160], ['danau', 'Giant Lotus Isle', 40, -40],
+  ['danau', 'Lake Watchtower', 320, 180], ['danau', 'Hot Spring', -340, -160],
+  ['karang', 'White Coral Lighthouse', 220, 160], ['karang', "Captain Sari's Wreck", -280, 220],
+  ['karang', 'Singing Shell Cave', 120, -260], ['karang', 'Dawn Fish Market', -140, -120],
+  ['garam', 'Pink Salt Lake', -180, 120], ['garam', 'Twin Salt Pillars', 240, -140],
+  ['garam', 'Sunset Temple', 40, -320], ['garam', 'Old Caravan Well', -320, -60],
+  ['benteng', 'Stone Fortress Gate', -260, 40], ['benteng', 'Gamelan Clock Tower', 60, -180],
+  ['benteng', 'Shadow-Puppet Square', 140, 140], ['benteng', 'Palm-Leaf Library', -120, -260],
+  ['gunung', 'Burning Dusk Crater', 0, -60], ['gunung', 'Obsidian Bridge', -300, 220],
+  ['gunung', 'Yellow Sulfur Mine', 260, 200], ['gunung', 'Temple of the Last Fire', -140, -300],
+  ['kabut', 'Giant Shadow-Puppet Stage', 0, 60], ['kabut', 'Shadow-Tree Forest', -280, -120],
+  ['kabut', 'Eternal Fog Lake', 260, 140], ['kabut', 'Lost Light Tower', 120, -280],
+  ['sawah', 'Kite Hill', 420, 260], ['danau', 'Wooden Rainbow Bridge', -420, 300],
+  ['karang', 'Glowing Coral Garden', 380, 320], ['garam', 'Singing Sand Dune', 420, 240],
 ];
 OW.LANDMARKS = LM.map(([region, name, dx, dy], i) => {
   const r = OW.REGIONS.find((x) => x.id === region);
@@ -94,12 +94,12 @@ OW.LANDMARKS = LM.map(([region, name, dx, dy], i) => {
 });
 
 OW.WEATHERS = [
-  { id: 'clear', name: 'Cerah · Clear', icon: '☀' },
-  { id: 'rain', name: 'Hujan · Rain', icon: '🌧' },
-  { id: 'storm', name: 'Badai · Storm', icon: '⛈' },
-  { id: 'fog', name: 'Kabut · Fog', icon: '🌫' },
-  { id: 'embers', name: 'Hujan Bara · Emberfall', icon: '🔥' },
-  { id: 'petals', name: 'Hujan Kelopak · Petalfall', icon: '🌸' },
+  { id: 'clear', name: 'Clear', icon: '☀' },
+  { id: 'rain', name: 'Rain', icon: '🌧' },
+  { id: 'storm', name: 'Storm', icon: '⛈' },
+  { id: 'fog', name: 'Fog', icon: '🌫' },
+  { id: 'embers', name: 'Emberfall', icon: '🔥' },
+  { id: 'petals', name: 'Petalfall', icon: '🌸' },
 ];
 
 // Terrain grid: elevation + region per cell, generated once, deterministically.
@@ -216,12 +216,12 @@ OW.buildShrines = function buildShrines() {
 
 // Gather nodes: 12 resource kinds, scattered by biome, respawning.
 OW.RESOURCES = [
-  { id: 'bambu', name: 'Bambu', icon: '🎋' }, { id: 'kayu', name: 'Kayu Jati', icon: '🟫' },
-  { id: 'padi', name: 'Padi Emas', icon: '🌾' }, { id: 'rempah', name: 'Rempah', icon: '🌶' },
-  { id: 'ikan', name: 'Ikan Segar', icon: '🐟' }, { id: 'kerang', name: 'Kerang Mutiara', icon: '🐚' },
-  { id: 'garam', name: 'Garam Merah', icon: '⬜' }, { id: 'belerang', name: 'Belerang', icon: '🟡' },
-  { id: 'besi', name: 'Bijih Besi', icon: '⬛' }, { id: 'bunga', name: 'Bunga Melati', icon: '🌸' },
-  { id: 'madu', name: 'Madu Hutan', icon: '🍯' }, { id: 'bara', name: 'Bara Lentera', icon: '🔥' },
+  { id: 'bambu', name: 'Bamboo', icon: '🎋' }, { id: 'kayu', name: 'Teak Wood', icon: '🟫' },
+  { id: 'padi', name: 'Golden Rice', icon: '🌾' }, { id: 'rempah', name: 'Spices', icon: '🌶' },
+  { id: 'ikan', name: 'Fresh Fish', icon: '🐟' }, { id: 'kerang', name: 'Pearl Shell', icon: '🐚' },
+  { id: 'garam', name: 'Red Salt', icon: '⬜' }, { id: 'belerang', name: 'Sulfur', icon: '🟡' },
+  { id: 'besi', name: 'Iron Ore', icon: '⬛' }, { id: 'bunga', name: 'Jasmine', icon: '🌸' },
+  { id: 'madu', name: 'Wild Honey', icon: '🍯' }, { id: 'bara', name: 'Lantern Ember', icon: '🔥' },
 ];
 const NODE_BY_REGION = {
   pasar: ['ikan', 'rempah', 'bunga'], sawah: ['padi', 'madu', 'bambu'],

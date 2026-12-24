@@ -36,6 +36,7 @@ OWS.newGame = function newGame() {
     region: null, regionT: 0, won: false, killsByRegion: {},
   };
   OWS.state = S;
+  if (OWS.initSystems) OWS.initSystems(S);
   return S;
 };
 
@@ -73,7 +74,7 @@ OWS.gainXp = function gainXp(n) {
   while (P.xp >= P.xpNext) {
     P.xp -= P.xpNext; P.level++; P.points++; P.xpNext = Math.round(P.xpNext * 1.45);
     P.maxHp += 12; P.hp = P.maxHp;
-    OWS.toast(`⭐ LEVEL ${P.level}! +1 poin upgrade (U)`, '#ffe066');
+    OWS.toast(`⭐ LEVEL ${P.level}! +1 upgrade point (U)`, '#ffe066');
     OWS.sfx('level'); OWS.burst(P.x, P.y, '#ffe066', 30, 220);
   }
 };
@@ -94,7 +95,7 @@ OWS.questTarget = function questTarget(q) {
     const P = OWS.state.player;
     const unlit = OWS.shrines.filter((s) => !s.lit)
       .sort((a, b) => OWS.dist(P.x, P.y, a.x, a.y) - OWS.dist(P.x, P.y, b.x, b.y))[0];
-    return unlit ? { x: unlit.x, y: unlit.y, label: 'Lentera Shrine' } : null;
+    return unlit ? { x: unlit.x, y: unlit.y, label: 'Lantern Shrine' } : null;
   }
   if (q.type === 'gather') {
     const P = OWS.state.player;
@@ -124,13 +125,13 @@ OWS.checkQuests = function checkQuests() {
   const S = OWS.state;
   const story = OWS.STORY_QUESTS[S.story];
   if (story && OWS.questProgress(story, S.storyBase) >= OWS.questGoal(story)) {
-    OWS.toast(`📜 MISI SELESAI: ${story.title}  +${story.gold}🪙`, '#9fe8a8');
+    OWS.toast(`📜 QUEST COMPLETE: ${story.title}  +${story.gold}🪙`, '#9fe8a8');
     OWS.sfx('quest'); OWS.gainGold(story.gold); OWS.gainXp(story.xp);
     S.story++;
     const next = OWS.STORY_QUESTS[S.story];
     if (next) {
       S.storyBase = next.type === 'kill' ? (S.killsByRegion[next.region] || 0) : 0;
-      OWS.toast(`📜 MISI BARU: ${next.title} — ${next.text}`, '#ffe9b0');
+      OWS.toast(`📜 NEW QUEST: ${next.title} — ${next.text}`, '#ffe9b0');
     } else if (!S.won) {
       S.won = true; S.mode = 'win';
     }
@@ -140,7 +141,7 @@ OWS.checkQuests = function checkQuests() {
     if (rec && rec.state === 'active' && OWS.questProgress(q, rec.base) >= OWS.questGoal(q)) {
       rec.state = 'done';
       if (q.type === 'gather') S.inv[q.item] -= q.n;
-      OWS.toast(`📜 ${q.title} selesai! +${q.gold}🪙`, '#9fe8a8');
+      OWS.toast(`📜 ${q.title} complete! +${q.gold}🪙`, '#9fe8a8');
       OWS.sfx('quest'); OWS.gainGold(q.gold); OWS.gainXp(q.xp);
     }
   }
@@ -175,7 +176,7 @@ OWS.craft = function craft(recipe) {
   else if (recipe.kind === 'weapon') S.weaponTier = recipe.tier;
   else if (recipe.kind === 'bow') S.bowTier = recipe.tier;
   else S.gear[recipe.id] = true;
-  OWS.toast(`${recipe.icon} Dibuat: ${recipe.name}`, '#9fe8a8');
+  OWS.toast(`${recipe.icon} Crafted: ${recipe.name}`, '#9fe8a8');
   OWS.sfx('craft');
   return true;
 };
@@ -197,7 +198,7 @@ OWS.useConsumable = function useConsumable(id) {
   if (id === 'sate') { P.hp = Math.min(P.maxHp, P.hp + 40); P.stamina = P.maxStamina; }
   if (id === 'kopi') { P.stamina = P.maxStamina; P.coffeeT = 20; }
   if (id === 'minyak') P.dawn = 100;
-  OWS.floater(P.x, P.y - 40, id === 'minyak' ? '☀ FAJAR PENUH' : '+pulih', '#9fe8a8');
+  OWS.floater(P.x, P.y - 40, id === 'minyak' ? '☀ DAWN FULL' : '+restored', '#9fe8a8');
   OWS.sfx('gather');
   return true;
 };
@@ -214,9 +215,11 @@ OWS.saveGame = function saveGame() {
       storyBase: S.storyBase, side: S.side, lit: OWS.shrines.map((s) => s.lit),
       found: OWS.LANDMARKS.map((l) => l.found), bossesDown: [...S.bossesDown],
       killsTotal: S.killsTotal, killsByRegion: S.killsByRegion, day: S.day, won: S.won,
+      petCollected: S.pet ? S.pet.collected : 0, fishCaught: S.fishCaught || 0,
+      fishSpecies: S.fishSpecies || {}, guardiansDown: [...(S.guardiansDown || [])],
     }));
-    OWS.toast('💾 Tersimpan', '#9fd8e8');
-  } catch (e) { OWS.toast('Simpan gagal di browser ini', '#ff9d9d'); }
+    OWS.toast('💾 Saved', '#9fd8e8');
+  } catch (e) { OWS.toast('Save failed in this browser', '#ff9d9d'); }
 };
 OWS.loadGame = function loadGame() {
   try {
@@ -233,6 +236,9 @@ OWS.loadGame = function loadGame() {
     d.lit.forEach((v, i) => { if (OWS.shrines[i]) OWS.shrines[i].lit = v; });
     d.found.forEach((v, i) => { if (OWS.LANDMARKS[i]) OWS.LANDMARKS[i].found = v; });
     S.lit = OWS.litCount(); S.found = OWS.LANDMARKS.filter((l) => l.found).length;
+    if (S.pet) S.pet.collected = d.petCollected || 0;
+    S.fishCaught = d.fishCaught || 0; S.fishSpecies = d.fishSpecies || {};
+    S.guardiansDown = new Set(d.guardiansDown || []);
     return true;
   } catch (e) { return false; }
 };

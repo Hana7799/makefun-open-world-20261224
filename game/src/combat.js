@@ -56,7 +56,7 @@ OWC.updateSpawns = function updateSpawns(dt) {
       if (OWC.litCount() >= b.minLit) OWC.spawnBoss(b);
       else if (!b.warned) {
         b.warned = true;
-        OWC.toast(`🏮 ${b.name} tidur di kegelapan — nyalakan ${b.minLit} lentera dulu (${OWC.litCount()}/${b.minLit})`, '#ffe9b0');
+        OWC.toast(`🏮 ${b.name} sleeps in darkness — light ${b.minLit} shrines first (${OWC.litCount()}/${b.minLit})`, '#ffe9b0');
       }
     }
   }
@@ -97,15 +97,22 @@ OWC.killEnemy = function killEnemy(e) {
   OWC.burst(e.x, e.y, '#ffe066', e.boss ? 70 : 20, e.boss ? 320 : 200);
   if (e.boss) {
     S.bossesDown.add(e.boss.id); S.boss = null;
-    OWC.toast(`🏆 ${e.boss.name} TUMBANG! +${e.boss.reward}🪙`, '#ffe066');
+    OWC.toast(`🏆 ${e.boss.name} DEFEATED! +${e.boss.reward}🪙`, '#ffe066');
     OWC.gainGold(e.boss.reward); OWC.gainXp(160);
     S.inv.bara = (S.inv.bara || 0) + 4;
-    OWC.toast('🔥 +4 Bara Lentera dari boss', '#ffb347');
+    OWC.toast('🔥 +4 Lantern Embers from the boss', '#ffb347');
     S.cam.shake = 14; OWC.sfx('lantern');
+  } else if (e.guardian) {
+    S.guardiansDown.add(e.guardian.shrineId);
+    OWC.toast(`🏆 SHRINE GUARDIAN DOWN: ${e.guardian.name} (${S.guardiansDown.size}/8)`, '#ffe066');
+    OWC.gainGold(90); OWC.gainXp(70);
+    S.inv.bara = (S.inv.bara || 0) + 2;
+    OWC.toast('🔥 +2 Lantern Embers — now light its shrine (E)', '#ffb347');
+    S.cam.shake = 9; OWC.sfx('lantern');
   } else {
     const gold = 6 + ((Math.random() * 14) | 0) + (OWC.isNight() ? 6 : 0);
     OWC.gainGold(gold); OWC.gainXp(14 + ((Math.random() * 10) | 0));
-    if (Math.random() < 0.34) { S.inv.bara = (S.inv.bara || 0) + 1; OWC.floater(e.x, e.y - 52, '+1 🔥 Bara', '#ffb347'); }
+    if (Math.random() < 0.34) { S.inv.bara = (S.inv.bara || 0) + 1; OWC.floater(e.x, e.y - 52, '+1 🔥 Ember', '#ffb347'); }
     if (Math.random() < 0.18) { P.arrows += 2; OWC.floater(e.x, e.y - 52, '+2 🏹', '#9fd8e8'); }
     if (e.def.behavior === 'split' && !e.child) {
       for (let i = 0; i < 2; i++) {
@@ -177,7 +184,7 @@ OWC.dawnBurst = function dawnBurst() {
     if (d < radius) OWC.damageEnemy(e, Math.round(base * (1 - d / radius * 0.4)), Math.atan2(e.y - P.y, e.x - P.x), 420);
   }
   if (S.upgrades.has(11)) P.hp = Math.min(P.maxHp, P.hp + 30);
-  OWC.toast('☀ LEDAKAN FAJAR!', '#ffe066');
+  OWC.toast('☀ DAWN BURST!', '#ffe066');
   return true;
 };
 
@@ -231,7 +238,7 @@ OWC.updateEnemies = function updateEnemies(dt) {
         const newPhase = frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3;
         if (newPhase > e.phase) {
           e.phase = newPhase;
-          OWC.toast(`⚠ ${e.boss.name} — FASE ${newPhase}!`, '#ff9d9d');
+          OWC.toast(`⚠ ${e.boss.name} — PHASE ${newPhase}/3!`, '#ff9d9d');
           OWC.sfx('boss'); S.cam.shake = 10;
           const n = 10 + newPhase * 4;
           for (let i = 0; i < n; i++) {
@@ -244,7 +251,7 @@ OWC.updateEnemies = function updateEnemies(dt) {
           e.summonT = 9;
           const region = OWC.regionAt(e.x, e.y);
           for (let i = 0; i < 2; i++) OWC.spawnEnemy(region.foes[i % region.foes.length], e.x + (i ? 90 : -90), e.y + 40, 1.2);
-          OWC.toast(`${e.boss.name} memanggil bantuan!`, '#ff9d9d');
+          OWC.toast(`${e.boss.name} summons help!`, '#ff9d9d');
         }
         if (e.phase === 3 && e.stateT <= 0 && d > 340) {
           e.stateT = 3.4;

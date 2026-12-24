@@ -27,10 +27,10 @@ OWM.menuAction = function menuAction(action) {
   if (action === 'start') {
     OWM.newGame();
     S().mode = 'play';
-    OWM.toast('🏮 Bicara dengan Nenek Sari di Pasar Apung (ikuti rute emas)', '#ffe9b0');
+    OWM.toast('🏮 Talk to Nenek Sari at the Floating Market (follow the golden route)', '#ffe9b0');
   } else if (action === 'load') {
     OWM.newGame();
-    if (OWM.loadGame()) { S().mode = 'play'; OWM.toast('💾 Simpanan dimuat', '#9fe8a8'); }
+    if (OWM.loadGame()) { S().mode = 'play'; OWM.toast('💾 Save loaded', '#9fe8a8'); }
   } else if (action === 'help') {
     st.panel = 'help';
   }
@@ -43,15 +43,15 @@ function nearestInteract() {
     const d = OWM.dist(P.x, P.y, x, y);
     if (d < 86 && (!best || d < best.d)) best = { kind, obj, d, prompt };
   };
-  for (const npc of OWM.NPCS) consider('npc', npc, npc.x, npc.y, `[E] Bicara — ${npc.name} · ${npc.role}`);
+  for (const npc of OWM.NPCS) consider('npc', npc, npc.x, npc.y, `[E] Talk — ${npc.name} · ${npc.role}`);
   for (const s of OWM.shrines) {
     if (!s.lit) consider('shrine', s, s.x, s.y,
-      `[E] Nyalakan Lentera Shrine (${OWM.litCount()}/48)${st.upgrades.has(9) ? '' : ' · butuh 1 🔥 Bara'}`);
+      `[E] Light Lantern Shrine (${OWM.litCount()}/48)${st.upgrades.has(9) ? '' : ' · needs 1 🔥 Ember'}${OWM.guardianForShrine && OWM.guardianForShrine(s.id) && !st.guardiansDown.has(s.id) ? ' · ⚠ GUARDED' : ''}`);
   }
   for (const n of OWM.nodes) {
     if (n.respawn <= 0) {
       const res = OWM.RESOURCES.find((r) => r.id === n.kind);
-      consider('node', n, n.x, n.y, `[E] Panen ${res.icon} ${res.name}`);
+      consider('node', n, n.x, n.y, `[E] Gather ${res.icon} ${res.name}`);
     }
   }
   return best;
@@ -66,7 +66,7 @@ function doInteract() {
         state: 'active',
         base: q.type === 'kill' ? (st.killsByRegion[q.region] || 0) : 0,
       };
-      OWM.toast(`📜 Misi diterima: ${q.title} — ${q.text}`, '#ffe9b0');
+      OWM.toast(`📜 Quest accepted: ${q.title} — ${q.text}`, '#ffe9b0');
       OWM.sfx('quest');
     }
     st.dialogue = null;
@@ -85,7 +85,7 @@ function doInteract() {
   } else if (target.kind === 'shrine') {
     const s = target.obj;
     if (!st.upgrades.has(9) && (st.inv.bara || 0) < 1) {
-      OWM.toast('🔥 Butuh 1 Bara Lentera — kalahkan musuh atau panen di Gunung Api', '#ff9d9d');
+      OWM.toast('🔥 Needs 1 Lantern Ember — defeat foes or gather at the volcano', '#ff9d9d');
       return;
     }
     if (!st.upgrades.has(9)) st.inv.bara--;
@@ -93,7 +93,7 @@ function doInteract() {
     st.lit = OWM.litCount();
     P.dawn = Math.min(100, P.dawn + 30);
     OWM.burst(s.x, s.y - 56, '#ffd94d', 46, 260);
-    OWM.toast(`🏮 LENTERA MENYALA ${st.lit}/48 — Dawnline ${Math.round(OWM.dawnline() * 100)}%`, '#ffe066');
+    OWM.toast(`🏮 SHRINE LIT ${st.lit}/48 — Dawnline ${Math.round(OWM.dawnline() * 100)}% · night pushed back`, '#ffe066');
     OWM.sfx('lantern');
     OWM.gainXp(26);
     OWM.checkQuests();
@@ -128,7 +128,7 @@ window.addEventListener('keydown', (ev) => {
     P.x = 950; P.y = 2920; P.hp = P.maxHp; P.gold = Math.floor(P.gold * 0.9);
     st.enemies = st.enemies.filter((e) => e.boss);
     st.mode = 'play';
-    OWM.toast('🏮 Nenek Sari menyalakan lentera lagi. Ayo bangkit!', '#ffe9b0');
+    OWM.toast('🏮 Nenek Sari relights your lantern. Rise again!', '#ffe9b0');
     return;
   }
   if (st.mode === 'win' && k === 'enter') { st.mode = 'play'; return; }
@@ -147,18 +147,19 @@ window.addEventListener('keydown', (ev) => {
   if (k === 'j') OWM.playerAttack();
   if (k === 'k') OWM.playerShoot();
   if (k === 'f') OWM.dawnBurst();
+  if (k === 'v') OWM.fishAction();
   if (k === '1') OWM.useConsumable('jamu');
   if (k === '2') OWM.useConsumable('sate');
   if (k === '3') OWM.useConsumable('kopi');
   if (k === '4') OWM.useConsumable('minyak');
   if (k === 'g') {
-    if (P.mount === 'buffalo') { P.mount = null; OWM.toast('🐃 Turun dari kerbau', '#ffe9b0'); }
-    else if (!st.gear.pelana) OWM.toast('🐃 Craft Pelana Kerbau dulu (C) — kayu + padi', '#ff9d9d');
-    else if (OWM.isWater(P.x, P.y)) OWM.toast('🐃 Kerbau tidak mau berenang', '#ff9d9d');
-    else { P.mount = 'buffalo'; OWM.toast('🐃 Naik Kerbau Si Banteng!', '#ffe9b0'); OWM.sfx('gather'); }
+    if (P.mount === 'buffalo') { P.mount = null; OWM.toast('🐃 Dismounted the buffalo', '#ffe9b0'); }
+    else if (!st.gear.pelana) OWM.toast('🐃 Craft a Buffalo Saddle first (C) — teak + rice', '#ff9d9d');
+    else if (OWM.isWater(P.x, P.y)) OWM.toast('🐃 The buffalo refuses to swim', '#ff9d9d');
+    else { P.mount = 'buffalo'; OWM.toast('🐃 Riding Si Banteng the buffalo!', '#ffe9b0'); OWM.sfx('gather'); }
   }
   if (k === 'f5') OWM.saveGame();
-  if (k === 'f9') { if (OWM.loadGame()) OWM.toast('💾 Simpanan dimuat', '#9fe8a8'); }
+  if (k === 'f9') { if (OWM.loadGame()) OWM.toast('💾 Save loaded', '#9fe8a8'); }
   if (k === 'r') { OWM.newGame(); S().mode = 'play'; }
 });
 window.addEventListener('keyup', (ev) => { keys[ev.key.toLowerCase()] = false; });
@@ -191,11 +192,11 @@ function updatePlayer(dt) {
   const inWater = OWM.isWater(P.x, P.y);
   if (inWater && P.mount !== 'boat') {
     P.mount = 'boat';
-    OWM.toast('⛵ Naik perahu layar — sungai & laut terbuka!', '#cfe8ff');
+    OWM.toast('⛵ Aboard the sailboat — rivers and sea are open!', '#cfe8ff');
     OWM.sfx('splash');
   } else if (!inWater && P.mount === 'boat') {
     P.mount = null;
-    OWM.toast('🚶 Turun ke darat', '#ffe9b0');
+    OWM.toast('🚶 Back on land', '#ffe9b0');
   }
   const sprinting = (keys.shift) && P.stamina > 1 && (mx || my) && P.mount !== 'boat';
   let speed = 218;
@@ -308,18 +309,21 @@ function update(dt) {
   if (st.mode !== 'play') return;
   if (!st.shotMode) {
     updatePlayer(dt);
+    OWM.updatePet(dt);
+    OWM.updateFishing(dt);
+    OWM.updateGuardians();
     OWM.updateSpawns(dt);
     OWM.updateEnemies(dt);
     OWM.updateProjectiles(dt);
     for (const n of OWM.nodes) if (n.respawn > 0) n.respawn -= dt;
     // Day-night: one full day is five minutes.
     st.dayT += dt / 300;
-    if (st.dayT >= 1) { st.dayT -= 1; st.day++; OWM.toast(`☀ Hari ${st.day} di Nusantara Lentera`, '#ffe9b0'); }
+    if (st.dayT >= 1) { st.dayT -= 1; st.day++; OWM.toast(`☀ Day ${st.day} in the Lantern Archipelago`, '#ffe9b0'); }
     st.weatherT -= dt;
     if (st.weatherT <= 0) {
       st.weatherT = 75 + Math.random() * 45;
       st.weather = OWM.WEATHERS[(Math.random() * OWM.WEATHERS.length) | 0];
-      OWM.toast(`${st.weather.icon} Cuaca: ${st.weather.name}`, '#cfe8ff');
+      OWM.toast(`${st.weather.icon} Weather: ${st.weather.name}`, '#cfe8ff');
     }
     const region = OWM.regionAt(st.player.x, st.player.y);
     if (!st.region || st.region.id !== region.id) {
@@ -327,7 +331,8 @@ function update(dt) {
     }
     st.regionT = Math.max(0, st.regionT - dt);
     const target = nearestInteract();
-    st.prompt = st.dialogue || st.panel ? null : (target ? target.prompt : null);
+    st.prompt = st.dialogue || st.panel ? null : (target ? target.prompt :
+      (!st.fishing && OWM.nearWater() ? '[V] Fish here — 6 species to catch' : null));
   }
   // Camera follows with a little mouse lookahead.
   const lookX = (mouse.x - OWM.view.w / 2) * 0.14;
@@ -364,9 +369,13 @@ function stageShot(name) {
     st.lit = OWM.litCount();
   };
   if (name === 'cover') {
-    P.x = 1130; P.y = 2860; P.level = 7; P.gold = 486; P.arrows = 31;
+    // Floating-market morning: hero + Kiko big in frame, stalls and lantern
+    // strings behind, next dark shrine to the left, named foes to the right.
+    P.x = 1080; P.y = 2930; P.level = 7; P.gold = 486; P.arrows = 31;
     P.hp = 132; P.maxHp = 156; P.xp = 210; P.xpNext = 420; P.dawn = 100; P.combo = 9;
-    st.inv.bara = 6; st.story = 6; st.found = 11;
+    P.swingT = 0.16;
+    st.inv.bara = 6; st.story = 7; st.found = 11;
+    st.inv.ikan = 2; st.inv.madu = 1;
     OWM.LANDMARKS.slice(0, 11).forEach((l) => { l.found = true; });
     st.side[0] = { state: 'active', base: 0 };
     st.side[4] = { state: 'active', base: 0 };
@@ -375,38 +384,56 @@ function stageShot(name) {
     nearShrine.lit = false; st.lit = OWM.litCount(); // 23 lit, next shrine in frame
     st.dayT = 0.14; st.weather = OWM.WEATHERS[5]; // petalfall morning
     st.region = OWM.regionAt(P.x, P.y); st.regionT = 0;
-    mouse.x = 880; mouse.y = 260;
-    OWM.spawnEnemy('spirit', P.x + 215, P.y - 210, 1);
-    OWM.spawnEnemy('crab', P.x + 300, P.y - 90, 1.2);
-    OWM.spawnEnemy('thief', P.x - 330, P.y - 260, 1);
+    st.pet.x = P.x - 96; st.pet.y = P.y + 52; st.pet.collected = 17;
+    st.fishCaught = 9;
+    st.fishSpecies = { 'River Barb': 4, 'Mirror Carp': 3, 'Golden Arowana': 1, 'Lantern Eel': 1 };
+    st.guardiansDown = new Set([0, 6]);
+    // Nenek Sari and Rini at their stalls beside the hero.
+    const nenek = OWM.NPCS[0]; nenek.x = nenek.homeX = P.x - 168; nenek.y = nenek.homeY = P.y - 118;
+    const rini = OWM.NPCS[2]; rini.x = rini.homeX = P.x + 148; rini.y = rini.homeY = P.y - 196;
+    mouse.x = 900; mouse.y = 250;
+    OWM.spawnEnemy('crab', P.x + 272, P.y + 16, 1.2);
+    const guardian = OWM.spawnEnemy('pirate', P.x - 378, P.y - 6, 3.4);
+    guardian.guardian = { shrineId: 30, name: OWM.GUARDIANS[5].name };
+    guardian.dmg += 6;
     st.toasts = [
-      { text: '🏮 LENTERA MENYALA 23/48 — Dawnline 48% · rute emas = misi', color: '#ffe066', t: 9 },
+      { text: '🏮 SHRINE LIT 23/48 — Dawnline 48% · golden route = quest', color: '#ffe066', t: 9 },
     ];
-    st.prompt = '[E] Bicara — Nenek Sari · Penjaga Lentera';
+    st.prompt = '[E] Talk — Nenek Sari · Lantern Keeper';
+    st.camOffsetY = -60;
   } else if (name === 'map') {
     P.x = 2750; P.y = 2150; P.level = 9; P.gold = 720;
     st.story = 10; st.found = 27;
     OWM.LANDMARKS.slice(0, 27).forEach((l) => { l.found = true; });
     st.gear.peta = true;
     lightNearest(2400, 1900, 31);
+    st.pet.collected = 29; st.fishCaught = 17;
+    st.fishSpecies = { 'River Barb': 7, 'Mirror Carp': 5, 'Golden Arowana': 2, 'Coral Grouper': 2, 'Lantern Eel': 1 };
+    st.guardiansDown = new Set([0, 6, 12, 18]);
     st.dayT = 0.2; st.panel = 'map';
   } else if (name === 'boss') {
-    P.x = 3800; P.y = 920; P.level = 12; P.gold = 980; P.arrows = 26;
+    P.x = 3770; P.y = 905; P.level = 12; P.gold = 980; P.arrows = 26;
     P.hp = 118; P.maxHp = 204; P.dawn = 100; P.combo = 14; P.swingT = 0.16;
     st.inv.bara = 9; st.story = 11; st.found = 34;
     lightNearest(P.x, P.y, 38);
     st.dayT = 0.63; st.weather = OWM.WEATHERS[4]; // emberfall night
     const boss = OWM.spawnBoss(OWM.BOSSES[4]);
-    boss.x = 3990; boss.y = 990; boss.hp = Math.round(boss.maxHp * 0.52); boss.phase = 2;
-    OWM.spawnEnemy('imp', P.x - 240, P.y + 150, 1.2);
-    OWM.spawnEnemy('imp', P.x - 190, P.y - 120, 1.2);
-    OWM.spawnEnemy('golem', P.x + 330, P.y + 260, 1.1);
+    boss.x = 4075; boss.y = 1025; boss.hp = Math.round(boss.maxHp * 0.52); boss.phase = 2;
+    st.pet.x = P.x - 112; st.pet.y = P.y + 80; st.pet.collected = 41;
+    st.fishCaught = 23;
+    st.fishSpecies = { 'River Barb': 9, 'Mirror Carp': 6, 'Golden Arowana': 3, 'Coral Grouper': 2, 'Lantern Eel': 2, 'Moon Pearl Koi': 1 };
+    st.guardiansDown = new Set([0, 6, 12, 18, 24, 30]);
+    OWM.spawnEnemy('imp', P.x - 300, P.y + 190, 1.2);
+    OWM.spawnEnemy('imp', P.x - 345, P.y - 55, 1.2);
+    st.toasts = [
+      { text: '🏮 SHRINE LIT 38/48 — Dawnline 79% · the volcano night is thinning', color: '#ffe066', t: 9 },
+    ];
     st.projectiles.push(
       { x: P.x + 130, y: P.y - 70, vx: 500, vy: -260, dmg: 20, from: 'player', t: 1 },
       { x: P.x + 90, y: P.y - 40, vx: 520, vy: -180, dmg: 20, from: 'player', t: 1 },
       { x: boss.x - 120, y: boss.y + 40, vx: -300, vy: 160, dmg: 20, from: 'enemy', t: 1, color: '#ffb347' },
+      { x: boss.x - 180, y: boss.y - 60, vx: -320, vy: 60, dmg: 20, from: 'enemy', t: 1, color: '#ffb347' },
     );
-    st.toasts = [];
     mouse.x = 900; mouse.y = 240;
   } else if (name === 'craft') {
     P.x = 1650; P.y = 2050; P.level = 8; P.gold = 640;
@@ -416,10 +443,13 @@ function stageShot(name) {
     st.gear = { pelana: true, layar: true, sepatu: true, lentera: true };
     st.weaponTier = 2; st.armorTier = 1; st.bowTier = 1;
     lightNearest(P.x, P.y, 17);
+    st.pet.collected = 23; st.fishCaught = 14;
+    st.fishSpecies = { 'River Barb': 6, 'Mirror Carp': 4, 'Golden Arowana': 2, 'Coral Grouper': 1, 'Lantern Eel': 1 };
+    st.guardiansDown = new Set([0, 6, 12]);
     st.dayT = 0.42; st.weather = OWM.WEATHERS[0];
     st.panel = 'craft';
   }
-  st.cam.x = P.x; st.cam.y = P.y;
+  st.cam.x = P.x; st.cam.y = P.y + (st.camOffsetY || 0);
   P.face = Math.atan2(mouse.y - OWM.view.h / 2, mouse.x - OWM.view.w / 2);
 }
 
@@ -436,5 +466,6 @@ window.__game = {
   setLit: (n) => { OWM.shrines.slice(0, n).forEach((s) => { s.lit = true; }); S().lit = OWM.litCount(); },
   interact: () => doInteract(),
   counts: () => ({ ...OWM.COUNTS, shrines: OWM.shrines.length, nodes: OWM.nodes.length, houses: OWM.houses.length }),
+  fish: () => OWM.fishAction(),
 };
 requestAnimationFrame(frame);
