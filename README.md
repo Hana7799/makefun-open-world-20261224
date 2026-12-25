@@ -33,9 +33,16 @@ flavour names glossed throughout:
 | Resources / gather nodes | 12 / 260 |
 | Crafting recipes / upgrades | 24 / 16 |
 | Fish species (fishing minigame) | 6 |
+| Wind-Ring Trial rings (timed grand tour, medals) | 12 |
+| Sky-Lantern Festival (release lanterns, raise the festival) | ∞ lanterns |
 | Weathers + day-night cycle | 6 |
 
-Plus: **Kiko the civet**, a companion who follows you and auto-gathers nearby
+Plus: the **Wind-Ring Trial** — sail, ride or glide through 12 golden rings
+in order on a grand tour of all nine regions against the clock for
+gold/silver/bronze medals; the **Sky-Lantern Festival** — press L to release
+a glowing sky lantern (1 jasmine), every 10 released raises the festival
+level and pays out, until a thousand lanterns burn over the archipelago;
+**Kiko the civet**, a companion who follows you and auto-gathers nearby
 nodes; a **fishing minigame** (V by water, reel on the bite); **8 named Shrine
 Guardians** guarding every sixth shrine and dropping Lantern Embers; a road
 network with lantern poles and a golden quest route on minimap and full map;
@@ -56,6 +63,8 @@ node serve.ts   # then open the printed local address
 - **E** — talk, gather, light a shrine (1 🔥 Bara Lentera)
 - **F** — Dawn Burst when the Dawn meter is full
 - **V** — fish by water (cast, then press V again on the BITE)
+- **L** — release a sky lantern (1 🌸 jasmine; every 10 = Festival level up)
+- **⭕ Wind rings** — touch ring 1 at the Floating Market to start the timed 12-ring tour
 - **G** — ride the buffalo (craft the saddle first); water = sailboat
 - **M** map · **I** bag · **C** craft · **Q** quests · **U** upgrades · **H** help
 - **1–4** jamu tonic / satay / coffee / lamp oil · **F5/F9** save/load · **P** pause · **R** restart
@@ -70,6 +79,7 @@ node serve.ts   # then open the printed local address
 - `game/src/hud.js` — HUD, minimap, full map, bag/craft/quest/upgrade panels, menus
 - `game/src/audio.js` — synthesized gamelan music and sound effects
 - `game/src/systems.js` — Kiko the companion civet, fishing (6 species), 8 Shrine Guardians
+- `game/src/festival.js` — Wind-Ring Trial (12 rings, timer, medals), Sky-Lantern Festival
 - `game/src/main.js` — loop, input, movement (foot/boat/buffalo/glider), interaction
 - `main.ts` — copies `game/` + `screenshots/` to `/output`, writes the dossier
 
