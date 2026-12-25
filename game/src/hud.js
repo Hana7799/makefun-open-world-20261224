@@ -88,6 +88,15 @@ OWH.drawMapInto = function drawMapInto(ctx, x, y, w, h, full) {
       OWH.label(ctx, r.name, sx(r.x), sy(r.y) - 8, 11.5, '#cfe8ff');
     }
   }
+  if (OWH.WIND_RINGS) { // wind-ring tour on the map: done green, next gold
+    OWH.WIND_RINGS.forEach((ring, i) => {
+      const done = S.ringNext > 0 && i < S.ringNext;
+      ctx.strokeStyle = done ? '#7ec850' : i === S.ringNext ? '#ffd94d' : 'rgba(255,220,150,0.65)';
+      ctx.lineWidth = full ? 3.4 : 2.2;
+      ctx.beginPath(); ctx.arc(sx(ring.x), sy(ring.y), full ? 11 : 6, 0, 6.29); ctx.stroke();
+      if (full) OWH.label(ctx, String(i + 1), sx(ring.x), sy(ring.y), 12, '#ffe9b0');
+    });
+  }
   for (const t of OWH.TOWNS) {
     ctx.fillStyle = '#fff3d6';
     ctx.fillRect(sx(t.x) - 4, sy(t.y) - 4, 8, 8);
@@ -125,14 +134,14 @@ OWH.drawHud = function drawHud(ctx) {
   OWH.drawMapInto(ctx, w - 264, 12, 250, 188, false);
   OWH.label(ctx, '🗺 MAP (M) · golden route = quest', w - 139, 214, 12.5, '#ffe9b0');
   // Bottom-left: quest tracker.
-  const quests = OWH.activeQuests().slice(0, 3);
+  const quests = OWH.activeQuests().slice(0, 2);
   const qh = 44 + quests.length * 42;
-  panel(ctx, 14, h - qh - 64, 372, qh, '📜 ACTIVE QUESTS');
+  panel(ctx, 14, h - qh - 64, 372, qh, '🎯 OBJECTIVE — ACTIVE QUESTS');
   quests.forEach(({ q, base, main }, i) => {
     const y = h - qh - 64 + 52 + i * 42;
     const prog = OWH.questProgress(q, base), goal = OWH.questGoal(q);
-    OWH.label(ctx, `${main ? '★' : '·'} ${q.title}  ${prog}/${goal}`, 28, y, 14.5, main ? '#ffe066' : '#ffffff', 'left');
-    OWH.label(ctx, q.text, 28, y + 18, 12.5, '#cfe8ff', 'left');
+    OWH.label(ctx, `${main ? '★' : '·'} ${q.title}  ${prog}/${goal}`, 28, y, 16, main ? '#ffe066' : '#ffffff', 'left');
+    OWH.label(ctx, q.text, 28, y + 19, 13.5, '#cfe8ff', 'left');
   });
   if (!quests.length) OWH.label(ctx, 'All quests complete — free roam!', 28, h - 92, 14, '#9fe8a8', 'left');
   // Bottom-right: the Dawnline meter — the signature mechanic, always visible.
@@ -145,8 +154,13 @@ OWH.drawHud = function drawHud(ctx) {
     P.dawn >= 100 ? '☀ DAWN BURST READY (F)!' : `Dawn Burst ${Math.floor(P.dawn)}% (F)`, '#3a2403');
   OWH.label(ctx, `★ landmarks ${S.found}/40 · ☠ bosses ${S.bossesDown.size}/5 · ⚔ ${S.killsTotal} foes`,
     w - 372, h - 44, 13, '#ffffff', 'left');
-  OWH.label(ctx, `🐾 Kiko gathered ${S.pet ? S.pet.collected : 0} · 🎣 fish ${S.fishCaught || 0} (${Object.keys(S.fishSpecies || {}).length}/6) · ⚠ guardians ${S.guardiansDown ? S.guardiansDown.size : 0}/8`,
-    w - 372, h - 24, 12, '#ffd9a0', 'left');
+  const ring = OWH.nextRing ? OWH.nextRing() : null;
+  OWH.label(ctx, S.ringNext === 0 && S.ringTours > 0
+    ? `⭕ tour ${S.ringMedal} best ${OWH.fmtTime(S.ringBest)} · 🏮 sky ${S.skyReleased || 0} · 🐾 Kiko ${S.pet ? S.pet.collected : 0}`
+    : ring
+    ? `⭕ ring ${S.ringNext + 1}/12 ${ring.name} ${Math.round(OWH.dist(P.x, P.y, ring.x, ring.y) / 10)}m${S.ringTime ? ` · ⏱ ${OWH.fmtTime(S.ringTime)}` : ''} · 🏮 sky ${S.skyReleased || 0} · 🐾 Kiko ${S.pet ? S.pet.collected : 0}`
+    : `⭕ tour done · 🏮 sky lanterns ${S.skyReleased || 0} · 🐾 Kiko ${S.pet ? S.pet.collected : 0}`,
+    w - 372, h - 24, 13, '#ffd9a0', 'left');
   // Bottom-center hotbar.
   const items = [
     ['1', '🍵', S.inv.jamu || 0, 'Jamu'], ['2', '🍢', S.inv.sate || 0, 'Satay'],
@@ -181,9 +195,9 @@ OWH.drawHud = function drawHud(ctx) {
   // Toasts.
   S.toasts.forEach((t, i) => {
     ctx.globalAlpha = Math.min(1, t.t);
-    const tw = Math.max(300, t.text.length * 8.4 + 36);
-    panel(ctx, w / 2 - tw / 2, 228 + i * 40, tw, 34);
-    OWH.label(ctx, t.text, w / 2, 245 + i * 40, 15, t.color);
+    const tw = Math.max(320, t.text.length * 9.0 + 40);
+    panel(ctx, w / 2 - tw / 2, 156 + i * 42, tw, 36);
+    OWH.label(ctx, t.text, w / 2, 174 + i * 42, 16, t.color);
     ctx.globalAlpha = 1;
   });
   // Interact prompt + dialogue.
@@ -252,9 +266,9 @@ OWH.drawPanel = function drawPanel(ctx, which) {
   const S = OWH.state, P = S.player, { w, h } = OWH.view;
   ctx.fillStyle = 'rgba(6,9,24,0.62)'; ctx.fillRect(0, 0, w, h);
   if (which === 'map') {
-    panel(ctx, 90, 46, w - 180, h - 92, '🗺 LANTERN ARCHIPELAGO — 9 regions · 4 towns (51 houses) · 48 shrines · 40 landmarks · 5 bosses · 8 guardians');
+    panel(ctx, 90, 46, w - 180, h - 92, '🗺 LANTERN ARCHIPELAGO — 9 regions · 48 shrines · 40 landmarks · 5 bosses · 8 guardians · 12 wind rings');
     OWH.drawMapInto(ctx, 116, 92, w - 232, h - 196, true);
-    OWH.label(ctx, '● lit shrine   ○ dark shrine   ★ landmark   ☠ boss   ⌂ town   🎯 golden quest route   [M/Esc] close',
+    OWH.label(ctx, '● lit shrine   ○ dark shrine   ★ landmark   ☠ boss   ⌂ town   ⭕ wind-ring trial   🎯 golden quest route   [M/Esc] close',
       w / 2, h - 72, 15, '#ffe9b0');
     return;
   }
@@ -271,7 +285,7 @@ OWH.drawPanel = function drawPanel(ctx, which) {
       w / 2 - 400, 392, 16, '#ffe9b0', 'left');
     OWH.label(ctx, `🏮 Shrines ${OWH.litCount()}/48 · ★ Landmarks ${S.found}/40 · ☠ Bosses ${S.bossesDown.size}/5 · 📜 Story ${S.story}/12 · ⚔ ${S.killsTotal} foes · 🌾 ${S.gathered} gathered`,
       w / 2 - 400, 428, 16, '#ffffff', 'left');
-    OWH.label(ctx, 'Travel: ⛵ sailboat on water · 🐃 buffalo [G] (craft saddle) · 🪁 glider hold [Space] up high · 🎣 fish [V] · 🐾 Kiko gathers',
+    OWH.label(ctx, 'Travel: ⛵ sailboat · 🐃 buffalo [G] · 🪁 glider [Space] · 🎣 fish [V] · ⭕ 12 wind rings · 🏮 sky lantern [L]',
       w / 2 - 400, 464, 14.5, '#cfe8ff', 'left');
     OWH.label(ctx, '[I/Esc] close · [C] craft · [Q] quests · [U] upgrades', w / 2, h - 104, 14, '#ffe9b0');
     return;
@@ -298,7 +312,7 @@ OWH.drawPanel = function drawPanel(ctx, which) {
       OWH.label(ctx, `${cost} — ${r.desc}`, x + 12, y + 39, 11.5, can ? '#ffe9b0' : '#9fb3c8', 'left');
       if (can) OWH.clicks.push({ x, y, w: cw, h: 54, action: () => OWH.craft(r) });
     });
-    OWH.label(ctx, 'Also: 🐾 Kiko the civet auto-gathers · 🎣 [V] fish 6 species · ⚠ 8 shrine guardians drop embers · ⛵ boat 🐃 buffalo 🪁 glider   [C/Esc] close', w / 2, h - 72, 14, '#ffe9b0');
+    OWH.label(ctx, 'Also: 🐾 Kiko auto-gathers · 🎣 [V] fish 6 species · ⚠ 8 guardians · ⭕ 12 wind rings · 🏮 [L] sky lantern   [C/Esc] close', w / 2, h - 72, 14, '#ffe9b0');
     return;
   }
   if (which === 'quests') {
@@ -354,12 +368,14 @@ OWH.drawPanel = function drawPanel(ctx, which) {
       '☀ F — Dawn Burst when the meter is full · E — talk / gather / light shrine',
       '⛵ Enter water = sailboat · 🐃 G = ride buffalo (craft the saddle first)',
       '🎣 V by water — fish (6 species) · 🐾 Kiko the civet auto-gathers for you',
+      '⭕ Wind-Ring Trial: sail/ride/glide through 12 rings in order, beat the clock',
+      '🏮 L — release a sky lantern (1 jasmine); every 10 raises the Festival',
       '🗺 M map · I bag · C craft · Q quests · U upgrades · 1-4 tonics & satay',
       '💾 F5 save · F9 load · P pause · R restart · H this help',
       '🌙 Night: foes hit harder and pay more — except inside Dawnlight.',
       '🏮 Shrines need 1 Lantern Ember (from foes, guardians & the volcano). Towns are safe.',
     ];
-    lines.forEach((line, i) => OWH.label(ctx, line, w / 2 - 400, 126 + i * 34, 16, '#ffffff', 'left'));
+    lines.forEach((line, i) => OWH.label(ctx, line, w / 2 - 400, 118 + i * 31, 15.5, '#ffffff', 'left'));
     OWH.label(ctx, '[H/Esc] close', w / 2, h - 84, 14, '#ffe9b0');
   }
 };
@@ -388,7 +404,7 @@ OWH.drawMenu = function drawMenu(ctx) {
     w / 2, 196, 20, '#ffffff');
   OWH.label(ctx, '9 regions · 51 houses · 36 quests · 28 villagers · 18 foe kinds · 5 bosses · 40 landmarks',
     w / 2, 230, 17, '#cfe8ff');
-  OWH.label(ctx, '24 recipes · 16 upgrades · 260 gather nodes · boat + buffalo + glider · pet civet · fishing · 8 guardians',
+  OWH.label(ctx, '24 recipes · 16 upgrades · boat + buffalo + glider · pet civet · fishing · 8 guardians · 12 wind rings · sky-lantern festival',
     w / 2, 256, 17, '#cfe8ff');
   const hasSave = (() => { try { return !!localStorage.getItem('seribu-lentera-save'); } catch (e) { return false; } })();
   const buttons = [
@@ -406,7 +422,7 @@ OWH.drawMenu = function drawMenu(ctx) {
     OWH.label(ctx, text, w / 2, y + 29, 21, '#ffffff');
     OWH.clicks.push({ x: w / 2 - 240, y, w: 480, h: 56, action: () => OWH.menuAction(action) });
   });
-  OWH.label(ctx, 'WASD move · mouse aim · click slash · E interact · V fish · M map · F Dawn Burst',
+  OWH.label(ctx, 'WASD move · mouse aim · click slash · E interact · V fish · L sky lantern · M map · F Dawn Burst',
     w / 2, h - 44, 15, '#ffe9b0');
 };
 OWH.drawOverlayScreen = function drawOverlayScreen(ctx) {

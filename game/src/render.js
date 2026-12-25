@@ -25,6 +25,12 @@ OWR.roundRect = rr;
 OWR.label = function label(ctx, text, x, y, size, color, align) {
   ctx.font = `700 ${size || 13}px system-ui, sans-serif`;
   ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  // Clamp inside the frame so no name/callout is ever clipped by an edge.
+  const tw = ctx.measureText(text).width;
+  if (ctx.textAlign === 'center') x = OWR.clamp(x, tw / 2 + 6, OWR.view.w - tw / 2 - 6);
+  else if (ctx.textAlign === 'left') x = Math.max(6, Math.min(x, OWR.view.w - tw - 6));
+  else x = Math.min(OWR.view.w - 6, Math.max(x, tw + 6));
+  y = OWR.clamp(y, 16, OWR.view.h - 16);
   ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,14,30,0.85)';
   ctx.strokeText(text, x, y);
   ctx.fillStyle = color || '#fff'; ctx.fillText(text, x, y);
@@ -357,7 +363,7 @@ OWR.drawLandmark = function drawLandmark(ctx, lm) {
   ctx.beginPath(); ctx.moveTo(x, y - 74); ctx.lineTo(x + 44, y - 64 + wave);
   ctx.lineTo(x, y - 50); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#f7ead2'; ctx.fillRect(x - 20, y - 8, 40, 10);
-  if (OWR.dist(S.player.x, S.player.y, lm.x, lm.y) < 420 || lm.found) {
+  if (OWR.dist(S.player.x, S.player.y, lm.x, lm.y) < 255) {
     OWR.label(ctx, `${lm.found ? '★' : '☆'} ${lm.name}`, x, y - 96, 14, lm.found ? '#ffe066' : '#cfe8ff');
   }
 };
@@ -452,8 +458,8 @@ OWR.drawPlayer = function drawPlayer(ctx) {
     ctx.strokeStyle = 'rgba(255,217,77,0.9)'; ctx.lineWidth = 3; ctx.setLineDash([10, 7]);
     ctx.lineDashOffset = -S.time * 26;
     ctx.beginPath(); ctx.ellipse(x, y + 6, 34, 12, 0, 0, 6.29); ctx.stroke(); ctx.setLineDash([]);
-    OWR.drawPerson(ctx, x, y, { shirt: '#0f766e', scarf: '#e63946', moving, scale: 1.5 });
-    OWR.label(ctx, '🏮 YOU · Lantern Keeper', x, y + 30, 12.5, '#ffe9b0');
+    OWR.drawPerson(ctx, x, y, { shirt: '#0f766e', scarf: '#e63946', moving, scale: 1.78 });
+    OWR.label(ctx, '🏮 YOU · Lantern Keeper', x, y + 34, 14, '#ffe9b0');
     // Hand lantern: the hero carries the dawn with them.
     const lx = x + 34, ly = y - 38 + Math.sin(S.time * 3) * 3;
     const grad = ctx.createRadialGradient(lx, ly, 2, lx, ly, 46);
@@ -478,7 +484,7 @@ OWR.drawEnemy = function drawEnemy(ctx, e) {
   const S = OWR.state, P = S.player;
   const [x, y] = OWR.toScreen(e.x, e.y);
   const boss = !!e.boss;
-  const s = boss ? 2.9 : e.guardian ? 1.9 : 1.35;
+  const s = boss ? 2.9 : e.guardian ? 2.2 : 1.55;
   const bob = Math.sin(e.t * 6) * 3 * s;
   const flash = e.hurtT > 0.08;
   const col = flash ? '#ffffff' : e.def.color;
@@ -600,20 +606,20 @@ OWR.drawEnemy = function drawEnemy(ctx, e) {
   const d = OWR.dist(P.x, P.y, e.x, e.y);
   if (boss) { // callout under the boss: phase + counter, bar lives in the HUD
     OWR.label(ctx, `☠ PHASE ${e.phase}/3 · ${Math.round(d / 10)} m · counter: Dawn Burst (F) + dodge the charge`,
-      x, y + 60, 13.5, '#ffb347');
+      x, y + 66, 16, '#ffb347');
   } else if (d < 520 || e.hp < e.maxHp) {
     const nameY = y - 84 * s - 14;
     const counters = { charge: 'dodge sideways', spit: 'close the gap', fly: 'bow (K) grounds it',
       ambush: 'strike first', split: 'burst it down', tank: 'Dawnlight weakens it', chase: 'keris combo' };
     OWR.label(ctx, e.guardian ? `⚠ ${e.guardian.name.split(',')[0]} · SHRINE GUARDIAN` : e.def.name,
-      x, nameY, e.guardian ? 14.5 : 13, e.guardian ? '#ffb347' : '#ffd9d9');
+      x, nameY, e.guardian ? 16.5 : 14.5, e.guardian ? '#ffb347' : '#ffd9d9');
     const bw = e.guardian ? 150 : 84;
     ctx.fillStyle = 'rgba(10,14,30,0.75)'; ctx.fillRect(x - bw / 2, nameY + 11, bw, 7);
     ctx.fillStyle = e.hp / e.maxHp > 0.35 ? '#e63946' : '#ff7847';
     ctx.fillRect(x - bw / 2 + 1, nameY + 12, (bw - 2) * Math.max(0, e.hp / e.maxHp), 5);
     if (d < 380) {
       OWR.label(ctx, `${Math.round(d / 10)} m · ${OWR.inDawnlight(e.x, e.y) ? 'in Dawnlight: weakened' : 'in darkness: stronger'} · counter: ${counters[e.def.behavior] || 'keris'}`,
-        x, nameY + 29, 11, '#cfe8ff');
+        x, nameY + 30, 12.5, '#cfe8ff');
     }
   }
 };
@@ -662,6 +668,8 @@ OWR.drawWorld = function drawWorld(ctx) {
       }
     }
   }
+  if (OWR.drawSkyLanterns) OWR.drawSkyLanterns(ctx); // under rings + actor labels
+  if (OWR.drawWindRings) OWR.drawWindRings(ctx);
   // Y-sorted actors and structures.
   const drawables = [];
   for (const house of OWR.houses) if (OWR.onScreen(house.x, house.y, 140)) drawables.push([house.y, () => OWR.drawHouse(ctx, house)]);
@@ -672,12 +680,12 @@ OWR.drawWorld = function drawWorld(ctx) {
     if (!OWR.onScreen(npc.x, npc.y, 120)) continue;
     drawables.push([npc.y, () => {
       const [x, y] = OWR.toScreen(npc.x, npc.y);
-      OWR.drawPerson(ctx, x, y, { shirt: npc.shirt, moving: npc.moving, phase: npc.phase, scale: 1.28 });
+      OWR.drawPerson(ctx, x, y, { shirt: npc.shirt, moving: npc.moving, phase: npc.phase, scale: 1.42 });
       const quest = OWR.SIDE_QUESTS.some((q) => q.giver === npc.id && !S.side[q.id]);
       const nd = OWR.dist(S.player.x, S.player.y, npc.x, npc.y);
-      if (nd < 470 || quest) {
-        OWR.label(ctx, `${quest ? '❗ ' : ''}${npc.name}`, x, y - 104, 13, quest ? '#ffe066' : '#ffffff');
-        if (nd < 340) OWR.label(ctx, npc.role, x, y - 88, 11, '#cfe8ff');
+      if (nd < 260 || (quest && nd < 430)) {
+        OWR.label(ctx, `${quest ? '❗ ' : ''}${npc.name}`, x, y - 112, 13.5, quest ? '#ffe066' : '#ffffff');
+        if (nd < 185) OWR.label(ctx, npc.role, x, y - 95, 11.5, '#cfe8ff');
       }
     }]);
   }

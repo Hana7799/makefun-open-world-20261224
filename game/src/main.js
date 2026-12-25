@@ -27,7 +27,7 @@ OWM.menuAction = function menuAction(action) {
   if (action === 'start') {
     OWM.newGame();
     S().mode = 'play';
-    OWM.toast('🏮 Talk to Nenek Sari at the Floating Market (follow the golden route)', '#ffe9b0');
+    OWM.toast('🏮 Talk to Nenek Sari (golden route) · light shrines · ⭕ ring 1 is here · L = sky lantern', '#ffe9b0');
   } else if (action === 'load') {
     OWM.newGame();
     if (OWM.loadGame()) { S().mode = 'play'; OWM.toast('💾 Save loaded', '#9fe8a8'); }
@@ -148,6 +148,7 @@ window.addEventListener('keydown', (ev) => {
   if (k === 'k') OWM.playerShoot();
   if (k === 'f') OWM.dawnBurst();
   if (k === 'v') OWM.fishAction();
+  if (k === 'l') OWM.releaseSkyLantern();
   if (k === '1') OWM.useConsumable('jamu');
   if (k === '2') OWM.useConsumable('sate');
   if (k === '3') OWM.useConsumable('kopi');
@@ -312,6 +313,7 @@ function update(dt) {
     OWM.updatePet(dt);
     OWM.updateFishing(dt);
     OWM.updateGuardians();
+    OWM.updateFestival(dt);
     OWM.updateSpawns(dt);
     OWM.updateEnemies(dt);
     OWM.updateProjectiles(dt);
@@ -368,39 +370,51 @@ function stageShot(name) {
       .slice(0, n).forEach((s) => { s.lit = true; });
     st.lit = OWM.litCount();
   };
+  // A sky already full of released festival lanterns (real entities).
+  const seedSky = (cx, cy, n, spread) => {
+    const hues = ['#ffb347', '#ffd94d', '#e88ac0', '#ff9d6b', '#fff3d6'];
+    const rng = OWM.mulberry(4242);
+    for (let i = 0; i < n; i++) {
+      st.skyLanterns.push({
+        x: cx + (rng() - 0.5) * spread, y: cy - 30 - rng() * 280,
+        vx: 18, vy: -40, t: 28, hue: hues[i % hues.length], seed: rng() * 6.28,
+      });
+    }
+  };
   if (name === 'cover') {
-    // Floating-market morning: hero + Kiko big in frame, stalls and lantern
-    // strings behind, next dark shrine to the left, named foes to the right.
-    P.x = 1080; P.y = 2930; P.level = 7; P.gold = 486; P.arrows = 31;
+    // Dusk at the Floating Market, festival sky: hero big and central with
+    // Kiko, the named Shrine Guardian closing from the left, a Giant Reef
+    // Crab on the right, ring 1 of the Wind-Ring Trial behind the hero,
+    // sky lanterns rising, Dawnline 23/48 in the banner and the panel.
+    P.x = 900; P.y = 3010; P.level = 7; P.gold = 486; P.arrows = 31;
     P.hp = 132; P.maxHp = 156; P.xp = 210; P.xpNext = 420; P.dawn = 100; P.combo = 9;
     P.swingT = 0.16;
-    st.inv.bara = 6; st.story = 7; st.found = 11;
+    st.inv.bara = 6; st.inv.bunga = 4; st.story = 7; st.found = 11;
     st.inv.ikan = 2; st.inv.madu = 1;
     OWM.LANDMARKS.slice(0, 11).forEach((l) => { l.found = true; });
     st.side[0] = { state: 'active', base: 0 };
-    st.side[4] = { state: 'active', base: 0 };
     lightNearest(P.x, P.y, 24);
     const nearShrine = OWM.shrines.reduce((a, b) => OWM.dist(P.x, P.y, a.x, a.y) < OWM.dist(P.x, P.y, b.x, b.y) ? a : b);
     nearShrine.lit = false; st.lit = OWM.litCount(); // 23 lit, next shrine in frame
-    st.dayT = 0.14; st.weather = OWM.WEATHERS[5]; // petalfall morning
+    st.dayT = 0.56; st.weather = OWM.WEATHERS[5]; // dusk, petalfall
     st.region = OWM.regionAt(P.x, P.y); st.regionT = 0;
-    st.pet.x = P.x - 96; st.pet.y = P.y + 52; st.pet.collected = 17;
+    st.pet.x = P.x - 110; st.pet.y = P.y + 64; st.pet.collected = 17;
     st.fishCaught = 9;
     st.fishSpecies = { 'River Barb': 4, 'Mirror Carp': 3, 'Golden Arowana': 1, 'Lantern Eel': 1 };
     st.guardiansDown = new Set([0, 6]);
-    // Nenek Sari and Rini at their stalls beside the hero.
-    const nenek = OWM.NPCS[0]; nenek.x = nenek.homeX = P.x - 168; nenek.y = nenek.homeY = P.y - 118;
-    const rini = OWM.NPCS[2]; rini.x = rini.homeX = P.x + 148; rini.y = rini.homeY = P.y - 196;
-    mouse.x = 900; mouse.y = 250;
-    OWM.spawnEnemy('crab', P.x + 272, P.y + 16, 1.2);
-    const guardian = OWM.spawnEnemy('pirate', P.x - 378, P.y - 6, 3.4);
+    st.skyReleased = 27;
+    seedSky(P.x, P.y, 16, 1200);
+    const nenek = OWM.NPCS[0]; nenek.x = nenek.homeX = P.x + 300; nenek.y = nenek.homeY = P.y - 90;
+    mouse.x = 920; mouse.y = 280;
+    OWM.spawnEnemy('crab', P.x + 430, P.y + 50, 1.2);
+    const guardian = OWM.spawnEnemy('pirate', P.x - 290, P.y + 40, 3.4);
     guardian.guardian = { shrineId: 30, name: OWM.GUARDIANS[5].name };
     guardian.dmg += 6;
     st.toasts = [
       { text: '🏮 SHRINE LIT 23/48 — Dawnline 48% · golden route = quest', color: '#ffe066', t: 9 },
     ];
     st.prompt = '[E] Talk — Nenek Sari · Lantern Keeper';
-    st.camOffsetY = -60;
+    st.camOffsetY = -40;
   } else if (name === 'map') {
     P.x = 2750; P.y = 2150; P.level = 9; P.gold = 720;
     st.story = 10; st.found = 27;
@@ -410,44 +424,62 @@ function stageShot(name) {
     st.pet.collected = 29; st.fishCaught = 17;
     st.fishSpecies = { 'River Barb': 7, 'Mirror Carp': 5, 'Golden Arowana': 2, 'Coral Grouper': 2, 'Lantern Eel': 1 };
     st.guardiansDown = new Set([0, 6, 12, 18]);
+    st.ringNext = 5; st.ringTime = 132; st.skyReleased = 34;
     st.dayT = 0.2; st.panel = 'map';
   } else if (name === 'boss') {
-    P.x = 3770; P.y = 905; P.level = 12; P.gold = 980; P.arrows = 26;
+    P.x = 3740; P.y = 940; P.level = 12; P.gold = 980; P.arrows = 26;
     P.hp = 118; P.maxHp = 204; P.dawn = 100; P.combo = 14; P.swingT = 0.16;
     st.inv.bara = 9; st.story = 11; st.found = 34;
     lightNearest(P.x, P.y, 38);
     st.dayT = 0.63; st.weather = OWM.WEATHERS[4]; // emberfall night
     const boss = OWM.spawnBoss(OWM.BOSSES[4]);
-    boss.x = 4075; boss.y = 1025; boss.hp = Math.round(boss.maxHp * 0.52); boss.phase = 2;
-    st.pet.x = P.x - 112; st.pet.y = P.y + 80; st.pet.collected = 41;
+    boss.x = 4010; boss.y = 1030; boss.hp = Math.round(boss.maxHp * 0.52); boss.phase = 2;
+    st.pet.x = P.x - 118; st.pet.y = P.y + 86; st.pet.collected = 41;
     st.fishCaught = 23;
     st.fishSpecies = { 'River Barb': 9, 'Mirror Carp': 6, 'Golden Arowana': 3, 'Coral Grouper': 2, 'Lantern Eel': 2, 'Moon Pearl Koi': 1 };
     st.guardiansDown = new Set([0, 6, 12, 18, 24, 30]);
-    OWM.spawnEnemy('imp', P.x - 300, P.y + 190, 1.2);
-    OWM.spawnEnemy('imp', P.x - 345, P.y - 55, 1.2);
+    st.ringNext = 0; st.ringTours = 1; st.ringMedal = '🥇 GOLD'; st.ringBest = 284; st.skyReleased = 52;
+    seedSky(P.x, P.y, 12, 1000);
+    OWM.spawnEnemy('imp', P.x - 330, P.y + 210, 1.2);
+    OWM.spawnEnemy('imp', P.x - 380, P.y + 40, 1.2);
     st.toasts = [
       { text: '🏮 SHRINE LIT 38/48 — Dawnline 79% · the volcano night is thinning', color: '#ffe066', t: 9 },
     ];
     st.projectiles.push(
-      { x: P.x + 130, y: P.y - 70, vx: 500, vy: -260, dmg: 20, from: 'player', t: 1 },
-      { x: P.x + 90, y: P.y - 40, vx: 520, vy: -180, dmg: 20, from: 'player', t: 1 },
-      { x: boss.x - 120, y: boss.y + 40, vx: -300, vy: 160, dmg: 20, from: 'enemy', t: 1, color: '#ffb347' },
-      { x: boss.x - 180, y: boss.y - 60, vx: -320, vy: 60, dmg: 20, from: 'enemy', t: 1, color: '#ffb347' },
+      { x: P.x + 140, y: P.y - 80, vx: 500, vy: -260, dmg: 20, from: 'player', t: 1 },
+      { x: P.x + 100, y: P.y - 46, vx: 520, vy: -180, dmg: 20, from: 'player', t: 1 },
+      { x: boss.x - 130, y: boss.y + 46, vx: -300, vy: 160, dmg: 20, from: 'enemy', t: 1, color: '#ffb347' },
+      { x: boss.x - 190, y: boss.y - 66, vx: -320, vy: 60, dmg: 20, from: 'enemy', t: 1, color: '#ffb347' },
     );
-    mouse.x = 900; mouse.y = 240;
-  } else if (name === 'craft') {
-    P.x = 1650; P.y = 2050; P.level = 8; P.gold = 640;
-    st.story = 5; st.found = 18;
-    Object.assign(st.inv, { bambu: 14, kayu: 9, padi: 11, rempah: 6, ikan: 8, kerang: 5,
-      garam: 6, belerang: 4, besi: 12, bunga: 9, madu: 5, bara: 7, jamu: 2, sate: 1 });
-    st.gear = { pelana: true, layar: true, sepatu: true, lentera: true };
+    mouse.x = 920; mouse.y = 260;
+  } else if (name === 'rings') {
+    // Wind-Ring Trial over the rice terraces: hero gliding at ring 3,
+    // ring 2 checked behind, timer + gold-medal target in the banner,
+    // Kiko below, festival lanterns in a morning sky.
+    P.x = 1150; P.y = 2180; P.level = 8; P.gold = 640; P.arrows = 24;
+    P.hp = 140; P.maxHp = 168; P.dawn = 72; P.combo = 5;
+    P.gliding = true; P.gearGlider = true;
+    st.gear = { pelana: true, layar: true, sepatu: true, lentera: true, layang: true };
     st.weaponTier = 2; st.armorTier = 1; st.bowTier = 1;
+    st.inv.bara = 5; st.inv.bunga = 6;
+    st.story = 5; st.found = 18;
+    OWM.LANDMARKS.slice(0, 18).forEach((l) => { l.found = true; });
+    st.side[4] = { state: 'active', base: 0 };
     lightNearest(P.x, P.y, 17);
-    st.pet.collected = 23; st.fishCaught = 14;
+    st.pet.x = P.x - 130; st.pet.y = P.y + 120; st.pet.collected = 23;
+    st.fishCaught = 14;
     st.fishSpecies = { 'River Barb': 6, 'Mirror Carp': 4, 'Golden Arowana': 2, 'Coral Grouper': 1, 'Lantern Eel': 1 };
     st.guardiansDown = new Set([0, 6, 12]);
-    st.dayT = 0.42; st.weather = OWM.WEATHERS[0];
-    st.panel = 'craft';
+    st.ringNext = 2; st.ringTime = 74; st.skyReleased = 19;
+    seedSky(P.x, P.y, 10, 1050);
+    st.dayT = 0.3; st.weather = OWM.WEATHERS[0];
+    st.region = OWM.regionAt(P.x, P.y); st.regionT = 0;
+    OWM.spawnEnemy('boar', P.x + 390, P.y + 190, 1.1);
+    st.toasts = [
+      { text: '⭕ WIND-RING TRIAL 2/12 · ⏱ 1:14 · gold ≤ 6:00 · next ring ahead!', color: '#ffe066', t: 9 },
+    ];
+    mouse.x = 940; mouse.y = 300;
+    st.camOffsetY = -30;
   }
   st.cam.x = P.x; st.cam.y = P.y + (st.camOffsetY || 0);
   P.face = Math.atan2(mouse.y - OWM.view.h / 2, mouse.x - OWM.view.w / 2);
