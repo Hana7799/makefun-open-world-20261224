@@ -408,7 +408,9 @@ OWR.drawPlayer = function drawPlayer(ctx) {
   const S = OWR.state, P = S.player;
   const [x, y] = OWR.toScreen(P.x, P.y);
   const moving = Math.hypot(P.vx, P.vy) > 24;
-  if (P.mount === 'boat') {
+  if (P.mount === 'dragon' && OWR.drawDragon) {
+    OWR.drawDragon(ctx, x, y);
+  } else if (P.mount === 'boat') {
     // Sailboat: hull, mast, striped sail, wake.
     ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.ellipse(x, y + 12, 52, 14, 0, 0, 6.29); ctx.stroke();
@@ -670,6 +672,7 @@ OWR.drawWorld = function drawWorld(ctx) {
   }
   if (OWR.drawSkyLanterns) OWR.drawSkyLanterns(ctx); // under rings + actor labels
   if (OWR.drawWindRings) OWR.drawWindRings(ctx);
+  if (OWR.drawCaches) OWR.drawCaches(ctx); // red-X treasure mounds under actors
   // Y-sorted actors and structures.
   const drawables = [];
   for (const house of OWR.houses) if (OWR.onScreen(house.x, house.y, 140)) drawables.push([house.y, () => OWR.drawHouse(ctx, house)]);

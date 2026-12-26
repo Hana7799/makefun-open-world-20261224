@@ -219,6 +219,7 @@ OWS.saveGame = function saveGame() {
       fishSpecies: S.fishSpecies || {}, guardiansDown: [...(S.guardiansDown || [])],
       ringNext: S.ringNext || 0, ringTime: S.ringTime || 0, ringBest: S.ringBest || 0,
       ringTours: S.ringTours || 0, ringMedal: S.ringMedal || '', skyReleased: S.skyReleased || 0,
+      dugCaches: [...(S.dugCaches || [])], dragonFlights: S.dragonFlights || 0,
     }));
     OWS.toast('💾 Saved', '#9fd8e8');
   } catch (e) { OWS.toast('Save failed in this browser', '#ff9d9d'); }
@@ -244,6 +245,7 @@ OWS.loadGame = function loadGame() {
     S.ringNext = d.ringNext || 0; S.ringTime = d.ringTime || 0;
     S.ringBest = d.ringBest || 0; S.ringTours = d.ringTours || 0;
     S.ringMedal = d.ringMedal || ''; S.skyReleased = d.skyReleased || 0;
+    S.dugCaches = new Set(d.dugCaches || []); S.dragonFlights = d.dragonFlights || 0;
     return true;
   } catch (e) { return false; }
 };

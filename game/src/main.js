@@ -27,7 +27,7 @@ OWM.menuAction = function menuAction(action) {
   if (action === 'start') {
     OWM.newGame();
     S().mode = 'play';
-    OWM.toast('🏮 Talk to Nenek Sari (golden route) · light shrines · ⭕ ring 1 is here · L = sky lantern', '#ffe9b0');
+    OWM.toast('🏮 Talk to Nenek Sari · light shrines · 🐉 Y = ride the Sky Dragon · ✖ T = dig treasure', '#ffe9b0');
   } else if (action === 'load') {
     OWM.newGame();
     if (OWM.loadGame()) { S().mode = 'play'; OWM.toast('💾 Save loaded', '#9fe8a8'); }
@@ -48,6 +48,10 @@ function nearestInteract() {
     if (!s.lit) consider('shrine', s, s.x, s.y,
       `[E] Light Lantern Shrine (${OWM.litCount()}/48)${st.upgrades.has(9) ? '' : ' · needs 1 🔥 Ember'}${OWM.guardianForShrine && OWM.guardianForShrine(s.id) && !st.guardiansDown.has(s.id) ? ' · ⚠ GUARDED' : ''}`);
   }
+  if (OWM.CACHES) OWM.CACHES.forEach((cache, id) => {
+    if (!st.dugCaches.has(id)) consider('cache', id, cache.x, cache.y,
+      `[T] Dig buried treasure — ${cache.name} (caches ${st.dugCaches.size}/16)`);
+  });
   for (const n of OWM.nodes) {
     if (n.respawn <= 0) {
       const res = OWM.RESOURCES.find((r) => r.id === n.kind);
@@ -97,6 +101,8 @@ function doInteract() {
     OWM.sfx('lantern');
     OWM.gainXp(26);
     OWM.checkQuests();
+  } else if (target.kind === 'cache') {
+    OWM.digTreasure();
   } else if (target.kind === 'node') {
     const n = target.obj;
     const amount = n.amount + (st.gear.tas ? 1 : 0);
@@ -149,6 +155,8 @@ window.addEventListener('keydown', (ev) => {
   if (k === 'f') OWM.dawnBurst();
   if (k === 'v') OWM.fishAction();
   if (k === 'l') OWM.releaseSkyLantern();
+  if (k === 'y') OWM.toggleDragon();
+  if (k === 't') OWM.digTreasure();
   if (k === '1') OWM.useConsumable('jamu');
   if (k === '2') OWM.useConsumable('sate');
   if (k === '3') OWM.useConsumable('kopi');
@@ -191,7 +199,7 @@ function updatePlayer(dt) {
   const len = Math.hypot(mx, my) || 1;
   mx /= len; my /= len;
   const inWater = OWM.isWater(P.x, P.y);
-  if (inWater && P.mount !== 'boat') {
+  if (inWater && P.mount !== 'boat' && P.mount !== 'dragon') {
     P.mount = 'boat';
     OWM.toast('⛵ Aboard the sailboat — rivers and sea are open!', '#cfe8ff');
     OWM.sfx('splash');
@@ -199,12 +207,13 @@ function updatePlayer(dt) {
     P.mount = null;
     OWM.toast('🚶 Back on land', '#ffe9b0');
   }
-  const sprinting = (keys.shift) && P.stamina > 1 && (mx || my) && P.mount !== 'boat';
+  const sprinting = (keys.shift) && (mx || my) && P.mount !== 'boat' && (P.mount === 'dragon' || P.stamina > 1);
   let speed = 218;
   if (P.mount === 'boat') speed = st.gear.layar ? 430 : 300;
   if (st.upgrades.has(12) && P.mount === 'boat') speed *= 1.25;
   if (P.mount === 'buffalo') speed = 348 * (st.upgrades.has(13) ? 1.25 : 1);
-  if (sprinting) speed *= P.mount === 'buffalo' ? 1.18 : 1.48;
+  if (P.mount === 'dragon') speed = sprinting ? 690 : 545; // fastest ride in the archipelago
+  if (sprinting && P.mount !== 'dragon') speed *= P.mount === 'buffalo' ? 1.18 : 1.48;
   if (st.gear.sepatu) speed *= 1.12;
   if (st.upgrades.has(2)) speed *= 1.08;
   if (P.coffeeT > 0) speed *= 1.22;
@@ -213,7 +222,7 @@ function updatePlayer(dt) {
   // Glider: hold Space on high ground, ride the wind downhill.
   const elev = OWM.cellAt(P.x, P.y).elev;
   P.gliding = false;
-  if (keys[' '] && st.gear.layang && !inWater && (elev > 0.72 || P.glideT > 0) && P.stamina > 1) {
+  if (keys[' '] && P.mount !== 'dragon' && st.gear.layang && !inWater && (elev > 0.72 || P.glideT > 0) && P.stamina > 1) {
     P.gliding = true;
     P.glideT = st.upgrades.has(14) ? 4.5 : 3;
     speed = Math.max(speed, 385);
@@ -221,7 +230,7 @@ function updatePlayer(dt) {
     if (!mx && !my) { mx = Math.cos(P.face); my = Math.sin(P.face); }
   } else if (P.glideT > 0) P.glideT -= dt;
   // Dodge roll.
-  if (keys[' '] && !P.gliding && P.dodgeCd <= 0 && P.stamina >= 18 && (mx || my)) {
+  if (keys[' '] && P.mount !== 'dragon' && !P.gliding && P.dodgeCd <= 0 && P.stamina >= 18 && (mx || my)) {
     P.dodgeT = 0.34; P.dodgeCd = 0.75; P.stamina -= 18;
     P.vx = mx * 620; P.vy = my * 620;
     OWM.burst(P.x, P.y, '#9fd8e8', 10, 120);
@@ -238,7 +247,7 @@ function updatePlayer(dt) {
   const nx = OWM.clamp(P.x + P.vx * dt, 50, OWM.WORLD_W - 50);
   const ny = OWM.clamp(P.y + P.vy * dt, 50, OWM.WORLD_H - 50);
   const blocked = (x, y) => {
-    if (P.mount === 'boat' || P.gliding) return false;
+    if (P.mount === 'boat' || P.mount === 'dragon' || P.gliding) return false;
     if (OWM.isPeak(x, y) && !OWM.onRoad(x, y)) return true;
     return OWM.houses.some((house) => OWM.dist(x, y, house.x, house.y) < house.w * 0.52);
   };
@@ -314,6 +323,7 @@ function update(dt) {
     OWM.updateFishing(dt);
     OWM.updateGuardians();
     OWM.updateFestival(dt);
+    if (OWM.updateExpedition) OWM.updateExpedition(dt);
     OWM.updateSpawns(dt);
     OWM.updateEnemies(dt);
     OWM.updateProjectiles(dt);
@@ -382,11 +392,12 @@ function stageShot(name) {
     }
   };
   if (name === 'cover') {
-    // Dusk at the Floating Market, festival sky: hero big and central with
-    // Kiko, the named Shrine Guardian closing from the left, a Giant Reef
-    // Crab on the right, ring 1 of the Wind-Ring Trial behind the hero,
-    // sky lanterns rising, Dawnline 23/48 in the banner and the panel.
-    P.x = 900; P.y = 3010; P.level = 7; P.gold = 486; P.arrows = 31;
+    // Dusk at the Floating Market: hero riding Naga Lentera the Sky Dragon
+    // big and central, Kiko below, the named Shrine Guardian closing from
+    // the left, a Giant Reef Crab on the right, a red-X treasure cache in
+    // frame, ring 1 behind, sky lanterns rising, Dawnline 23/48.
+    P.x = 900; P.y = 2935; P.level = 7; P.gold = 486; P.arrows = 31;
+    P.mount = 'dragon'; P.vx = 190; P.vy = -30;
     P.hp = 132; P.maxHp = 156; P.xp = 210; P.xpNext = 420; P.dawn = 100; P.combo = 9;
     P.swingT = 0.16;
     st.inv.bara = 6; st.inv.bunga = 4; st.story = 7; st.found = 11;
@@ -403,17 +414,18 @@ function stageShot(name) {
     st.fishSpecies = { 'River Barb': 4, 'Mirror Carp': 3, 'Golden Arowana': 1, 'Lantern Eel': 1 };
     st.guardiansDown = new Set([0, 6]);
     st.skyReleased = 27;
-    seedSky(P.x, P.y, 16, 1200);
+    seedSky(P.x, P.y, 12, 1200);
+    st.dugCaches = new Set([1, 4]); st.dragonFlights = 6;
     const nenek = OWM.NPCS[0]; nenek.x = nenek.homeX = P.x + 300; nenek.y = nenek.homeY = P.y - 90;
     mouse.x = 920; mouse.y = 280;
     OWM.spawnEnemy('crab', P.x + 430, P.y + 50, 1.2);
-    const guardian = OWM.spawnEnemy('pirate', P.x - 290, P.y + 40, 3.4);
+    const guardian = OWM.spawnEnemy('pirate', P.x - 345, P.y + 55, 3.4);
     guardian.guardian = { shrineId: 30, name: OWM.GUARDIANS[5].name };
     guardian.dmg += 6;
     st.toasts = [
-      { text: '🏮 SHRINE LIT 23/48 — Dawnline 48% · golden route = quest', color: '#ffe066', t: 9 },
+      { text: '🐉 SKY DRAGON · 🏮 SHRINE LIT 23/48 — Dawnline 48% · ✖ cache ahead!', color: '#ffe066', t: 9 },
     ];
-    st.prompt = '[E] Talk — Nenek Sari · Lantern Keeper';
+    st.prompt = '[Y] Sky Dragon · [T] dig the ✖ treasure cache · [E] talk';
     st.camOffsetY = -40;
   } else if (name === 'map') {
     P.x = 2750; P.y = 2150; P.level = 9; P.gold = 720;
@@ -425,6 +437,7 @@ function stageShot(name) {
     st.fishSpecies = { 'River Barb': 7, 'Mirror Carp': 5, 'Golden Arowana': 2, 'Coral Grouper': 2, 'Lantern Eel': 1 };
     st.guardiansDown = new Set([0, 6, 12, 18]);
     st.ringNext = 5; st.ringTime = 132; st.skyReleased = 34;
+    st.dugCaches = new Set([0, 2, 4, 9, 10]); st.dragonFlights = 11;
     st.dayT = 0.2; st.panel = 'map';
   } else if (name === 'boss') {
     P.x = 3740; P.y = 940; P.level = 12; P.gold = 980; P.arrows = 26;
@@ -439,6 +452,7 @@ function stageShot(name) {
     st.fishSpecies = { 'River Barb': 9, 'Mirror Carp': 6, 'Golden Arowana': 3, 'Coral Grouper': 2, 'Lantern Eel': 2, 'Moon Pearl Koi': 1 };
     st.guardiansDown = new Set([0, 6, 12, 18, 24, 30]);
     st.ringNext = 0; st.ringTours = 1; st.ringMedal = '🥇 GOLD'; st.ringBest = 284; st.skyReleased = 52;
+    st.dugCaches = new Set([0, 2, 4, 6, 9, 10, 12, 14]); st.dragonFlights = 19;
     seedSky(P.x, P.y, 12, 1000);
     OWM.spawnEnemy('imp', P.x - 330, P.y + 210, 1.2);
     OWM.spawnEnemy('imp', P.x - 380, P.y + 40, 1.2);
@@ -453,12 +467,11 @@ function stageShot(name) {
     );
     mouse.x = 920; mouse.y = 260;
   } else if (name === 'rings') {
-    // Wind-Ring Trial over the rice terraces: hero gliding at ring 3,
-    // ring 2 checked behind, timer + gold-medal target in the banner,
-    // Kiko below, festival lanterns in a morning sky.
-    P.x = 1150; P.y = 2180; P.level = 8; P.gold = 640; P.arrows = 24;
+    // Treasure dig over the rice terraces: hero beside the just-opened
+    // Terrace Steps cache (gold bursting out), ring 3 of the Wind-Ring
+    // Trial ahead, timer in the banner, Kiko and a Terrace Boar nearby.
+    P.x = 1395; P.y = 2415; P.level = 8; P.gold = 770; P.arrows = 24;
     P.hp = 140; P.maxHp = 168; P.dawn = 72; P.combo = 5;
-    P.gliding = true; P.gearGlider = true;
     st.gear = { pelana: true, layar: true, sepatu: true, lentera: true, layang: true };
     st.weaponTier = 2; st.armorTier = 1; st.bowTier = 1;
     st.inv.bara = 5; st.inv.bunga = 6;
@@ -471,12 +484,21 @@ function stageShot(name) {
     st.fishSpecies = { 'River Barb': 6, 'Mirror Carp': 4, 'Golden Arowana': 2, 'Coral Grouper': 1, 'Lantern Eel': 1 };
     st.guardiansDown = new Set([0, 6, 12]);
     st.ringNext = 2; st.ringTime = 74; st.skyReleased = 19;
+    st.dugCaches = new Set([0, 1, 2, 4]); st.dragonFlights = 8;
+    for (let i = 0; i < 34; i++) { // gold burst from the opened cache
+      const a = (i / 34) * 6.28;
+      st.particles.push({ x: 1545 + Math.cos(a) * 52, y: 2336 + Math.sin(a) * 30,
+        vx: Math.cos(a) * 90, vy: -70 - (i % 5) * 22, t: 1.5,
+        color: i % 3 ? '#ffd94d' : '#ffb347', r: 3.4 });
+    }
+    st.floaters.push({ x: 1545, y: 2282, text: '✖ CACHE 4/16 +130🪙', color: '#ffe066', t: 1.1, big: true });
     seedSky(P.x, P.y, 10, 1050);
     st.dayT = 0.3; st.weather = OWM.WEATHERS[0];
     st.region = OWM.regionAt(P.x, P.y); st.regionT = 0;
-    OWM.spawnEnemy('boar', P.x + 390, P.y + 190, 1.1);
+    OWM.spawnEnemy('boar', P.x + 430, P.y + 150, 1.1);
+    st.prompt = '[T] Dig treasure · [Y] Sky Dragon · next ✖ cache on the map (M)';
     st.toasts = [
-      { text: '⭕ WIND-RING TRIAL 2/12 · ⏱ 1:14 · gold ≤ 6:00 · next ring ahead!', color: '#ffe066', t: 9 },
+      { text: '✖ Terrace Steps Cache dug! +130🪙 · caches 4/16 · ⭕ ring 3 ahead', color: '#ffe066', t: 9 },
     ];
     mouse.x = 940; mouse.y = 300;
     st.camOffsetY = -30;

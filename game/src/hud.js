@@ -97,6 +97,14 @@ OWH.drawMapInto = function drawMapInto(ctx, x, y, w, h, full) {
       if (full) OWH.label(ctx, String(i + 1), sx(ring.x), sy(ring.y), 12, '#ffe9b0');
     });
   }
+  if (OWH.CACHES) { // treasure caches: red X undug, green tick dug
+    OWH.CACHES.forEach((cache, id) => {
+      const dug = S.dugCaches && S.dugCaches.has(id);
+      if (!full && dug) return;
+      OWH.label(ctx, dug ? '✓' : '✖', sx(cache.x), sy(cache.y), full ? 17 : 12,
+        dug ? '#7ec850' : '#ff5a5a');
+    });
+  }
   for (const t of OWH.TOWNS) {
     ctx.fillStyle = '#fff3d6';
     ctx.fillRect(sx(t.x) - 4, sy(t.y) - 4, 8, 8);
@@ -145,22 +153,27 @@ OWH.drawHud = function drawHud(ctx) {
   });
   if (!quests.length) OWH.label(ctx, 'All quests complete — free roam!', 28, h - 92, 14, '#9fe8a8', 'left');
   // Bottom-right: the Dawnline meter — the signature mechanic, always visible.
-  panel(ctx, w - 386, h - 150, 372, 136);
-  OWH.label(ctx, `☀ DAWNLINE — shrines lit ${OWH.litCount()}/48`, w - 372, h - 128, 16, '#ffd94d', 'left');
-  bar(ctx, w - 372, h - 114, 344, 18, OWH.dawnline(), '#ffb347',
+  panel(ctx, w - 386, h - 170, 372, 156);
+  OWH.label(ctx, `☀ DAWNLINE — shrines lit ${OWH.litCount()}/48`, w - 372, h - 148, 16, '#ffd94d', 'left');
+  bar(ctx, w - 372, h - 134, 344, 18, OWH.dawnline(), '#ffb347',
     `${Math.round(OWH.dawnline() * 100)}% of the night pushed back`);
-  OWH.label(ctx, 'Foes in Dawnlight: weaker, richer · in darkness: stronger', w - 372, h - 84, 12.5, '#cfe8ff', 'left');
-  bar(ctx, w - 372, h - 72, 344, 16, P.dawn / 100, '#ffe066',
+  OWH.label(ctx, 'Foes in Dawnlight: weaker, richer · in darkness: stronger', w - 372, h - 104, 12.5, '#cfe8ff', 'left');
+  bar(ctx, w - 372, h - 92, 344, 16, P.dawn / 100, '#ffe066',
     P.dawn >= 100 ? '☀ DAWN BURST READY (F)!' : `Dawn Burst ${Math.floor(P.dawn)}% (F)`, '#3a2403');
   OWH.label(ctx, `★ landmarks ${S.found}/40 · ☠ bosses ${S.bossesDown.size}/5 · ⚔ ${S.killsTotal} foes`,
-    w - 372, h - 44, 13, '#ffffff', 'left');
+    w - 372, h - 64, 13, '#ffffff', 'left');
   const ring = OWH.nextRing ? OWH.nextRing() : null;
   OWH.label(ctx, S.ringNext === 0 && S.ringTours > 0
     ? `⭕ tour ${S.ringMedal} best ${OWH.fmtTime(S.ringBest)} · 🏮 sky ${S.skyReleased || 0} · 🐾 Kiko ${S.pet ? S.pet.collected : 0}`
     : ring
     ? `⭕ ring ${S.ringNext + 1}/12 ${ring.name} ${Math.round(OWH.dist(P.x, P.y, ring.x, ring.y) / 10)}m${S.ringTime ? ` · ⏱ ${OWH.fmtTime(S.ringTime)}` : ''} · 🏮 sky ${S.skyReleased || 0} · 🐾 Kiko ${S.pet ? S.pet.collected : 0}`
     : `⭕ tour done · 🏮 sky lanterns ${S.skyReleased || 0} · 🐾 Kiko ${S.pet ? S.pet.collected : 0}`,
-    w - 372, h - 24, 13, '#ffd9a0', 'left');
+    w - 372, h - 44, 13, '#ffd9a0', 'left');
+  const nearCache = OWH.nearestCache ? OWH.nearestCache() : null;
+  OWH.label(ctx, P.mount === 'dragon'
+    ? `🐉 SKY DRAGON flying! Shift = dive-fast · Y = land · ✖ caches ${S.dugCaches ? S.dugCaches.size : 0}/16`
+    : `🐉 Sky Dragon [Y] · ✖ caches ${S.dugCaches ? S.dugCaches.size : 0}/16${nearCache ? ` · nearest ✖ ${Math.round(nearCache.d / 10)}m [T dig]` : ' · all dug!'}`,
+    w - 372, h - 24, 13, '#9fe8a8', 'left');
   // Bottom-center hotbar.
   const items = [
     ['1', '🍵', S.inv.jamu || 0, 'Jamu'], ['2', '🍢', S.inv.sate || 0, 'Satay'],
@@ -266,9 +279,9 @@ OWH.drawPanel = function drawPanel(ctx, which) {
   const S = OWH.state, P = S.player, { w, h } = OWH.view;
   ctx.fillStyle = 'rgba(6,9,24,0.62)'; ctx.fillRect(0, 0, w, h);
   if (which === 'map') {
-    panel(ctx, 90, 46, w - 180, h - 92, '🗺 LANTERN ARCHIPELAGO — 9 regions · 48 shrines · 40 landmarks · 5 bosses · 8 guardians · 12 wind rings');
+    panel(ctx, 90, 46, w - 180, h - 92, '🗺 LANTERN ARCHIPELAGO — 9 regions · 48 shrines · 40 landmarks · 5 bosses · 12 wind rings · ✖ 16 treasure caches');
     OWH.drawMapInto(ctx, 116, 92, w - 232, h - 196, true);
-    OWH.label(ctx, '● lit shrine   ○ dark shrine   ★ landmark   ☠ boss   ⌂ town   ⭕ wind-ring trial   🎯 golden quest route   [M/Esc] close',
+    OWH.label(ctx, '● lit shrine  ○ dark shrine  ★ landmark  ☠ boss  ⌂ town  ⭕ wind rings  ✖ treasure cache [T dig]  🎯 quest route  [M/Esc] close',
       w / 2, h - 72, 15, '#ffe9b0');
     return;
   }
@@ -285,7 +298,7 @@ OWH.drawPanel = function drawPanel(ctx, which) {
       w / 2 - 400, 392, 16, '#ffe9b0', 'left');
     OWH.label(ctx, `🏮 Shrines ${OWH.litCount()}/48 · ★ Landmarks ${S.found}/40 · ☠ Bosses ${S.bossesDown.size}/5 · 📜 Story ${S.story}/12 · ⚔ ${S.killsTotal} foes · 🌾 ${S.gathered} gathered`,
       w / 2 - 400, 428, 16, '#ffffff', 'left');
-    OWH.label(ctx, 'Travel: ⛵ sailboat · 🐃 buffalo [G] · 🪁 glider [Space] · 🎣 fish [V] · ⭕ 12 wind rings · 🏮 sky lantern [L]',
+    OWH.label(ctx, 'Travel: 🐉 Sky Dragon [Y] · ⛵ sailboat · 🐃 buffalo [G] · 🪁 glider · 🎣 fish [V] · ✖ dig cache [T] · 🏮 lantern [L]',
       w / 2 - 400, 464, 14.5, '#cfe8ff', 'left');
     OWH.label(ctx, '[I/Esc] close · [C] craft · [Q] quests · [U] upgrades', w / 2, h - 104, 14, '#ffe9b0');
     return;
@@ -312,7 +325,7 @@ OWH.drawPanel = function drawPanel(ctx, which) {
       OWH.label(ctx, `${cost} — ${r.desc}`, x + 12, y + 39, 11.5, can ? '#ffe9b0' : '#9fb3c8', 'left');
       if (can) OWH.clicks.push({ x, y, w: cw, h: 54, action: () => OWH.craft(r) });
     });
-    OWH.label(ctx, 'Also: 🐾 Kiko auto-gathers · 🎣 [V] fish 6 species · ⚠ 8 guardians · ⭕ 12 wind rings · 🏮 [L] sky lantern   [C/Esc] close', w / 2, h - 72, 14, '#ffe9b0');
+    OWH.label(ctx, 'Also: 🐉 [Y] Sky Dragon · ✖ [T] dig 16 caches · 🐾 Kiko auto-gathers · 🎣 [V] fish · ⭕ 12 wind rings   [C/Esc] close', w / 2, h - 72, 14, '#ffe9b0');
     return;
   }
   if (which === 'quests') {
@@ -370,6 +383,8 @@ OWH.drawPanel = function drawPanel(ctx, which) {
       '🎣 V by water — fish (6 species) · 🐾 Kiko the civet auto-gathers for you',
       '⭕ Wind-Ring Trial: sail/ride/glide through 12 rings in order, beat the clock',
       '🏮 L — release a sky lantern (1 jasmine); every 10 raises the Festival',
+      '🐉 Y — summon / land Naga Lentera the Sky Dragon: fly over sea & peaks',
+      '✖ T — dig a buried treasure cache (16 red ✖ on the map); T = clue',
       '🗺 M map · I bag · C craft · Q quests · U upgrades · 1-4 tonics & satay',
       '💾 F5 save · F9 load · P pause · R restart · H this help',
       '🌙 Night: foes hit harder and pay more — except inside Dawnlight.',
@@ -400,11 +415,11 @@ OWH.drawMenu = function drawMenu(ctx) {
     ctx.beginPath(); ctx.ellipse(x, y, 6, 9, 0, 0, 6.29); ctx.fill();
   }
   OWH.label(ctx, '🏮 SERIBU LENTERA 🏮', w / 2, 150, 64, '#ffe9b0');
-  OWH.label(ctx, 'Light 48 shrines. Push back the night. The map itself grows brighter.',
+  OWH.label(ctx, 'Ride the Sky Dragon. Light 48 shrines. Push back the night.',
     w / 2, 196, 20, '#ffffff');
   OWH.label(ctx, '9 regions · 51 houses · 36 quests · 28 villagers · 18 foe kinds · 5 bosses · 40 landmarks',
     w / 2, 230, 17, '#cfe8ff');
-  OWH.label(ctx, '24 recipes · 16 upgrades · boat + buffalo + glider · pet civet · fishing · 8 guardians · 12 wind rings · sky-lantern festival',
+  OWH.label(ctx, '24 recipes · 16 upgrades · Sky Dragon + boat + buffalo + glider · 16 treasure caches · pet civet · fishing · 12 wind rings',
     w / 2, 256, 17, '#cfe8ff');
   const hasSave = (() => { try { return !!localStorage.getItem('seribu-lentera-save'); } catch (e) { return false; } })();
   const buttons = [
@@ -422,7 +437,7 @@ OWH.drawMenu = function drawMenu(ctx) {
     OWH.label(ctx, text, w / 2, y + 29, 21, '#ffffff');
     OWH.clicks.push({ x: w / 2 - 240, y, w: 480, h: 56, action: () => OWH.menuAction(action) });
   });
-  OWH.label(ctx, 'WASD move · mouse aim · click slash · E interact · V fish · L sky lantern · M map · F Dawn Burst',
+  OWH.label(ctx, 'WASD move · mouse aim · click slash · E interact · Y Sky Dragon · T dig treasure · L sky lantern · M map',
     w / 2, h - 44, 15, '#ffe9b0');
 };
 OWH.drawOverlayScreen = function drawOverlayScreen(ctx) {

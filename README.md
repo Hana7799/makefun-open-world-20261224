@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/Hana7799/makefun-open-world-20261224/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
 [![reward](https://make.fun/badge/best-open-world-game-20261224-0000/Hana7799/makefun-open-world-20261224/reward.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github&utm_medium=readme&utm_campaign=best-open-world-game-20261224-0000)
 
-**Light 48 shrines. Push back the night. The map itself grows brighter.**
+**Ride the Sky Dragon. Light 48 shrines. Push back the night. The map itself grows brighter.**
 
 The archipelago of Nusantara Lentera is drowning in an endless dusk. You are
 the Penjaga Lentera, the Lantern Keeper, and your one signature mechanic is
@@ -35,9 +35,15 @@ flavour names glossed throughout:
 | Fish species (fishing minigame) | 6 |
 | Wind-Ring Trial rings (timed grand tour, medals) | 12 |
 | Sky-Lantern Festival (release lanterns, raise the festival) | ∞ lanterns |
+| Buried Treasure Caches (red ✖ on the map, dig with T) | 16 |
+| Sky Dragon mount (Naga Lentera, summon with Y) | 1 |
 | Weathers + day-night cycle | 6 |
 
-Plus: the **Wind-Ring Trial** — sail, ride or glide through 12 golden rings
+Plus: **Naga Lentera, the Sky Dragon** — press Y anywhere to summon and ride
+her over sea, peaks and rooftops, faster than boat, buffalo or glider, with
+a lantern glowing at her tail; **16 buried Treasure Caches** marked with a
+red ✖ on the map — press T for a clue to the nearest, dig it up for gold and
+rare resources; the **Wind-Ring Trial** — sail, ride or glide through 12 golden rings
 in order on a grand tour of all nine regions against the clock for
 gold/silver/bronze medals; the **Sky-Lantern Festival** — press L to release
 a glowing sky lantern (1 jasmine), every 10 released raises the festival
@@ -64,6 +70,8 @@ node serve.ts   # then open the printed local address
 - **F** — Dawn Burst when the Dawn meter is full
 - **V** — fish by water (cast, then press V again on the BITE)
 - **L** — release a sky lantern (1 🌸 jasmine; every 10 = Festival level up)
+- **Y** — summon / land Naga Lentera the Sky Dragon (Shift = dive-fast)
+- **T** — dig a buried treasure cache (16 red ✖ on the map; T alone = clue)
 - **⭕ Wind rings** — touch ring 1 at the Floating Market to start the timed 12-ring tour
 - **G** — ride the buffalo (craft the saddle first); water = sailboat
 - **M** map · **I** bag · **C** craft · **Q** quests · **U** upgrades · **H** help
@@ -80,6 +88,7 @@ node serve.ts   # then open the printed local address
 - `game/src/audio.js` — synthesized gamelan music and sound effects
 - `game/src/systems.js` — Kiko the companion civet, fishing (6 species), 8 Shrine Guardians
 - `game/src/festival.js` — Wind-Ring Trial (12 rings, timer, medals), Sky-Lantern Festival
+- `game/src/expedition.js` — Naga Lentera the Sky Dragon mount, 16 buried Treasure Caches
 - `game/src/main.js` — loop, input, movement (foot/boat/buffalo/glider), interaction
 - `main.ts` — copies `game/` + `screenshots/` to `/output`, writes the dossier
 
